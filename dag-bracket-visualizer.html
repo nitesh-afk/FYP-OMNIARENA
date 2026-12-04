@@ -1,0 +1,2400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OmniArena - Dynamic DAG Bracket Visualizer (Any N Players)</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: #151d30;
+      --card-border: #23304b;
+      --card-hover: #1e293b;
+      --text: #f8fafc;
+      --text-muted: #8fa0bc;
+      --win-color: #10b981;
+      --loss-color: #ef4444;
+      --accent: #38bdf8;
+      --gold: #f59e0b;
+      --purple: #8b5cf6;
+      --dead-color: #475569;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 16px;
+    }
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .badge-fyp {
+      background: linear-gradient(135deg, #6366f1, #a855f7);
+      color: white;
+      font-size: 0.72rem;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      text-transform: uppercase;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+    }
+
+    /* Generator Controls Bar */
+    .config-bar {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+    .input-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    input[type="number"], select {
+      background: #0b1120;
+      border: 1px solid var(--card-border);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input[type="number"]:focus, select:focus {
+      border-color: var(--accent);
+    }
+    input[type="number"] {
+      width: 85px;
+      text-align: center;
+    }
+    .preset-pill {
+      background: #1e293b;
+      color: var(--text-muted);
+      border: 1px solid #334155;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .preset-pill:hover, .preset-pill.active {
+      background: #334155;
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    button {
+      background: #24324f;
+      color: white;
+      border: 1px solid #384c73;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    button:hover {
+      background: #33466d;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #090d16;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    button.primary:hover {
+      background: #7dd3fc;
+    }
+    button.success {
+      background: var(--win-color);
+      color: #090d16;
+      border-color: var(--win-color);
+      font-weight: 700;
+    }
+    button.success:hover {
+      background: #34d399;
+    }
+    button.warning {
+      background: #d97706;
+      border-color: #f59e0b;
+      color: #fff;
+    }
+    button.danger {
+      background: var(--loss-color);
+      border-color: var(--loss-color);
+    }
+
+    /* Metrics Ribbon (hidden for now; code preserved) */
+    .metrics-ribbon {
+      display: none;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .metric-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      text-align: center;
+    }
+    .metric-value {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--accent);
+      font-family: monospace;
+    }
+    .metric-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-top: 2px;
+    }
+
+    /* Main Grid */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 1200px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .arena-container {
+      position: relative;
+      background: #080c14;
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 20px;
+      overflow-x: auto;
+      overflow-y: auto;
+      min-height: 650px;
+      max-height: 80vh;
+    }
+
+    .bracket-section-header {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 16px 0 12px 0;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .bracket-section-header:first-of-type {
+      margin-top: 0;
+    }
+
+    /* Columns Layout */
+    .rounds-row {
+      display: flex;
+      gap: 40px;
+      position: relative;
+      z-index: 2;
+      padding-bottom: 24px;
+      min-width: fit-content;
+    }
+    .round-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      width: 250px;
+      flex-shrink: 0;
+    }
+    .round-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      text-align: center;
+      background: #0e1524;
+      padding: 6px;
+      border-radius: 6px;
+      border: 1px solid var(--card-border);
+    }
+
+    /* Match Card */
+    .match-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+      position: relative;
+      transition: all 0.2s;
+    }
+    .match-card:hover {
+      border-color: #4a638d;
+      transform: translateY(-1px);
+    }
+    .match-card.highlighted {
+      border-color: #f59e0b !important;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.4) !important;
+    }
+    .match-card.READY {
+      border-color: var(--accent);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.2);
+    }
+    .match-card.BYE {
+      border-color: #6366f1;
+      box-shadow: 0 0 10px rgba(99, 102, 241, 0.25);
+    }
+    .match-card.COMPLETED {
+      border-color: #059669;
+    }
+    .match-card.SKIPPED {
+      opacity: 0.45;
+      border-style: dashed;
+      background: #0b1120;
+    }
+    .match-card.DEAD {
+      opacity: 0.35;
+      filter: grayscale(80%);
+    }
+
+    .match-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+    .status-badge {
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 0.65rem;
+    }
+    .status-PENDING { background: #1e293b; color: #94a3b8; }
+    .status-READY { background: #0369a1; color: #bae6fd; }
+    .status-IN_PROGRESS { background: #d97706; color: #fef3c7; }
+    .status-COMPLETED { background: #065f46; color: #a7f3d0; }
+    .status-SKIPPED { background: #334155; color: #cbd5e1; }
+    .status-BYE { background: #4338ca; color: #e0e7ff; }
+
+    .competitor {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 8px;
+      margin-bottom: 4px;
+      background: #090e1a;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      border-left: 3px solid transparent;
+      min-height: 32px;
+    }
+    .competitor.winner {
+      border-left-color: var(--win-color);
+      background: rgba(16, 185, 129, 0.12);
+      font-weight: 700;
+      color: #34d399;
+    }
+    .competitor.loser {
+      border-left-color: var(--loss-color);
+      opacity: 0.6;
+    }
+    .seed-tag {
+      font-size: 0.65rem;
+      background: #1e293b;
+      color: var(--text-muted);
+      padding: 1px 4px;
+      border-radius: 3px;
+      margin-right: 4px;
+      font-weight: 700;
+    }
+    .loss-pill {
+      font-size: 0.62rem;
+      padding: 1px 4px;
+      border-radius: 3px;
+      margin-left: 4px;
+      font-weight: 700;
+      background: #ef444422;
+      color: #f87171;
+      border: 1px solid #ef444455;
+    }
+    .competitor .win-btn {
+      font-size: 0.68rem;
+      padding: 2px 6px;
+      background: #172554;
+      border: 1px solid #1e40af;
+      color: #93c5fd;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .competitor .win-btn:hover {
+      background: var(--win-color);
+      color: #090d16;
+      border-color: var(--win-color);
+    }
+
+    .edge-info {
+      margin-top: 6px;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      border-top: 1px solid #1e293b;
+      padding-top: 5px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .edge-win { color: var(--win-color); }
+    .edge-loss { color: var(--loss-color); }
+
+    /* SVG Canvas */
+    svg.dag-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      overflow: visible;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .dag-line {
+      fill: none;
+      stroke-width: 2;
+      opacity: 0.65;
+      transition: all 0.2s;
+    }
+    .dag-line.win { stroke: var(--win-color); }
+    .dag-line.loss { stroke: var(--loss-color); stroke-dasharray: 4, 3; }
+    .dag-line.active-edge {
+      stroke-width: 3.5;
+      opacity: 1 !important;
+      filter: drop-shadow(0 0 6px currentColor);
+    }
+
+    /* Side Panel (hidden for now; code preserved) */
+    .side-panel {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .panel-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .panel-card h3 {
+      font-size: 0.9rem;
+      margin-bottom: 12px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .log-box {
+      background: #080c14;
+      border: 1px solid #1e293b;
+      border-radius: 6px;
+      height: 320px;
+      overflow-y: auto;
+      padding: 10px;
+      font-family: monospace;
+      font-size: 0.73rem;
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .log-item {
+      line-height: 1.4;
+      border-bottom: 1px solid #162033;
+      padding-bottom: 4px;
+    }
+    .log-time { color: var(--text-muted); }
+    .log-win { color: var(--win-color); }
+    .log-loss { color: var(--loss-color); }
+    .log-alert { color: var(--gold); }
+
+    .node-inspector {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .inspector-row {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid #1e293b;
+      padding-bottom: 4px;
+    }
+    .inspector-label { color: var(--text-muted); }
+
+    /* Rules Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .modal-content {
+      background: #111827;
+      border: 1px solid #374151;
+      border-radius: 14px;
+      max-width: 750px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 24px;
+      color: #f3f4f6;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #374151;
+      padding-bottom: 10px;
+    }
+    .modal-header h2 { font-size: 1.3rem; color: var(--accent); }
+    .rule-item {
+      margin-bottom: 14px;
+      background: #1f2937;
+      border-left: 4px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+    }
+    .rule-title { font-weight: 700; color: #93c5fd; font-size: 0.9rem; margin-bottom: 4px; }
+    .rule-desc { font-size: 0.8rem; color: #d1d5db; line-height: 1.5; }
+
+    /* ====================================================================== */
+    /* PLAYER VIEW (Read-Only, Compact, Left-to-Right Horizontal Flow)        */
+    /* ====================================================================== */
+    button.btn-player-view {
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      border-color: #818cf8;
+      color: #fff;
+      font-weight: 700;
+    }
+    button.btn-player-view:hover {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    }
+
+    body.player-view-mode .admin-section {
+      display: none !important;
+    }
+    #playerViewWrapper {
+      display: none;
+    }
+    body.player-view-mode #playerViewWrapper {
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 40px);
+      gap: 12px;
+    }
+
+    .pv-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 10px 16px;
+    }
+    .pv-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .pv-title {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .pv-subtitle-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 9999px;
+      background: #1e293b;
+      color: var(--accent);
+      border: 1px solid #334155;
+    }
+    .pv-champ-pill {
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.5);
+    }
+    .pv-legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+    .pv-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .pv-line-swatch {
+      width: 18px;
+      height: 0;
+      display: inline-block;
+    }
+    .pv-line-swatch.win { border-top: 2px solid var(--win-color); }
+    .pv-line-swatch.loss { border-top: 2px dashed var(--loss-color); }
+    .pv-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .pv-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pv-arena-container {
+      position: relative;
+      flex: 1;
+      background: #080c14;
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 28px 24px 24px 24px;
+      overflow: auto;
+    }
+    .pv-scale-stage {
+      position: relative;
+      transform-origin: top left;
+      width: max-content;
+    }
+
+    /* Horizontal 3-Zone Flow: Winners -> Losers -> Grand Finals */
+    .pv-horizontal-flow {
+      display: flex;
+      align-items: stretch;
+      gap: 52px;
+      position: relative;
+      z-index: 2;
+      width: max-content;
+      padding-top: 22px; /* Top gutter for WB Final -> Grand Final green line */
+    }
+    .pv-zone {
+      display: flex;
+      flex-direction: column;
+      border-radius: 10px;
+      padding: 12px 16px 16px 16px;
+      position: relative;
+    }
+    .pv-zone-wb {
+      background: rgba(16, 185, 129, 0.04);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+    .pv-zone-lb {
+      background: rgba(245, 158, 11, 0.04);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+    }
+    .pv-zone-gf {
+      background: rgba(56, 189, 248, 0.05);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+    .pv-zone-header {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      text-align: center;
+    }
+    .pv-zone-wb .pv-zone-header { color: #34d399; }
+    .pv-zone-lb .pv-zone-header { color: #fbbf24; }
+    .pv-zone-gf .pv-zone-header { color: #38bdf8; }
+
+    .pv-zone-rounds {
+      display: flex;
+      align-items: stretch;
+      gap: 34px;
+      flex: 1;
+    }
+    .pv-round-col {
+      display: flex;
+      flex-direction: column;
+      width: 136px;
+      flex-shrink: 0;
+    }
+    .pv-round-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 3px 6px;
+      margin-bottom: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #1e293b;
+      border-radius: 5px;
+    }
+    .pv-round-matches {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      gap: 10px;
+      flex: 1;
+    }
+
+    /* Ultra-Compact Read-Only Match Node */
+    .pv-node {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+      cursor: default;
+      user-select: none;
+    }
+    .pv-node:hover {
+      border-color: #f59e0b;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+      transform: translateY(-1px);
+    }
+    .pv-node.READY {
+      border-color: var(--accent);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.18);
+    }
+    .pv-node.BYE {
+      border-color: #6366f1;
+    }
+    .pv-node.COMPLETED {
+      border-color: #059669;
+      background: #102027;
+    }
+    .pv-node.SKIPPED {
+      opacity: 0.45;
+      border-style: dashed;
+      background: #0b1120;
+    }
+    .pv-node.DEAD {
+      opacity: 0.32;
+      filter: grayscale(85%);
+    }
+
+    .pv-node-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.63rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .pv-node-id {
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    .pv-status-tag {
+      font-size: 0.58rem;
+      font-weight: 800;
+      padding: 1px 4px;
+      border-radius: 3px;
+      letter-spacing: 0.03em;
+    }
+    .pv-status-tag.READY { background: #0369a1; color: #e0f2fe; }
+    .pv-status-tag.BYE { background: #4338ca; color: #e0e7ff; }
+    .pv-status-tag.COMPLETED { background: #065f46; color: #a7f3d0; }
+    .pv-status-tag.PENDING { background: #1e293b; color: #64748b; }
+    .pv-status-tag.SKIPPED { background: #334155; color: #cbd5e1; }
+    .pv-status-tag.DEAD { background: #1e293b; color: #64748b; }
+
+    .pv-matchup {
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-align: center;
+      color: #f8fafc;
+      background: #090e1a;
+      border-radius: 4px;
+      padding: 4px 5px;
+      white-space: nowrap;
+    }
+    .pv-matchup .vs {
+      color: #64748b;
+      font-weight: 600;
+      font-size: 0.72rem;
+      margin: 0 3px;
+    }
+    .pv-matchup .p-win { color: #34d399; }
+    .pv-matchup .p-loss { color: #64748b; text-decoration: line-through; }
+    .pv-matchup .p-empty { color: #475569; font-weight: 500; }
+
+    .pv-result {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
+    .pv-win-pill {
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.14);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+    .pv-loss-pill {
+      color: #f87171;
+      background: rgba(239, 68, 68, 0.12);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+    .pv-muted-pill {
+      color: #94a3b8;
+      font-size: 0.62rem;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="admin-section">
+    <div>
+      <h1>OmniArena Bracket Engine</h1>
+    </div>
+    <div style="display: flex; gap: 8px; align-items: center;">
+      <button class="btn-player-view" onclick="enterPlayerView()">👁 Player View</button>
+      <button style="display: none;" onclick="openRulesModal()">📖 DAG Algorithm Rules</button>
+      <button style="display: none;" onclick="resetTournament()">Reset</button>
+    </div>
+  </header>
+
+  <!-- Interactive Generator Bar -->
+  <div class="config-bar admin-section">
+    <div class="input-group">
+      <label for="playerCountInput">Competitors (N):</label>
+      <input type="number" id="playerCountInput" min="2" max="128" value="21" />
+    </div>
+
+    <div class="input-group">
+      <label for="bracketTypeSelect">Type:</label>
+      <select id="bracketTypeSelect">
+        <option value="DOUBLE_ELIM" selected>True Double Elimination (WB + LB + Bracket Reset)</option>
+        <option value="SINGLE_ELIM">Single Elimination (Knockout)</option>
+      </select>
+    </div>
+
+    <div style="display: flex; gap: 8px;">
+      <button class="primary" onclick="generateAndRender()">Generate DAG Bracket</button>
+      <button class="success" onclick="triggerAutoByes()">Auto-Advance Byes</button>
+      <button onclick="simulateNextRound()">Simulate Next Round</button>
+      <button class="warning" onclick="fastForwardAll()">Auto-Play All</button>
+    </div>
+  </div>
+
+  <!-- Realtime Metrics Ribbon -->
+  <div class="metrics-ribbon admin-section">
+    <div class="metric-card">
+      <div class="metric-value" id="statPlayerCount">21</div>
+      <div class="metric-label">Players (N)</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-value" id="statBracketSize">32</div>
+      <div class="metric-label">Slots (P=2^k)</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-value" id="statByesCount">11</div>
+      <div class="metric-label">Top Seed Byes</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-value" id="statTotalMatches">63</div>
+      <div class="metric-label">Total DAG Nodes</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-value" id="statReadyMatches">0</div>
+      <div class="metric-label">Ready To Bout</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-value" id="statCompletedMatches">0</div>
+      <div class="metric-label">Completed</div>
+    </div>
+  </div>
+
+  <!-- Main View -->
+  <div class="main-grid admin-section">
+    <div class="arena-container" id="arenaContainer">
+      <svg class="dag-canvas" id="dagCanvas">
+        <defs>
+          <marker id="arrow-win" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+          </marker>
+          <marker id="arrow-loss" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444" />
+          </marker>
+        </defs>
+      </svg>
+
+      <div id="bracketRoot">
+        <!-- Dynamically rendered bracket rounds will appear here -->
+      </div>
+    </div>
+
+    <!-- Side Panel -->
+    <div class="side-panel">
+      <!-- Node Inspector Card -->
+      <div class="panel-card">
+        <h3>Match DAG Node Inspector</h3>
+        <div class="node-inspector" id="nodeInspector">
+          <p style="color: var(--text-muted); font-size: 0.75rem;">
+            Hover or click on any match card to inspect its DAG edges, feeder sources, and downstream targets.
+          </p>
+        </div>
+        <div style="margin-top: 10px; display: flex; gap: 8px;">
+          <button id="btnTestOverride" style="width: 100%; font-size: 0.75rem;" onclick="testSelectedOverride()">
+            Test Score Rollback on Selected
+          </button>
+        </div>
+      </div>
+
+      <!-- Algorithmic Live Event Stream -->
+      <div class="panel-card">
+        <h3>DAG Engine Event Stream</h3>
+        <div class="log-box" id="logBox"></div>
+      </div>
+
+      <!-- FYP Defense Highlights -->
+      <div class="panel-card">
+        <h3>True Double Elimination Rule</h3>
+        <ul style="font-size: 0.76rem; color: #cbd5e1; line-height: 1.5; padding-left: 18px;">
+          <li><b>2-Loss Guarantee:</b> Every competitor must lose TWICE before elimination.</li>
+          <li><b>Grand Finals Reset:</b> The WB Champion enters with 0 losses; the LB Champion enters with 1 loss.</li>
+          <li><b>If LB Champion wins Match 1:</b> The WB Champion only has 1 loss $\to$ a Rematch (Bracket Reset) MUST occur!</li>
+          <li><b>If WB Champion wins Match 1:</b> The LB Champion gets their 2nd loss $\to$ Tournament Over (Reset SKIPPED).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Read-Only Player View (Same Window) -->
+  <div id="playerViewWrapper">
+    <div class="pv-topbar">
+      <div class="pv-title-group">
+        <span class="pv-title">👁 Player View</span>
+        <span class="pv-subtitle-pill" id="pvInfoPill">21 Players · Double Elimination</span>
+        <span class="pv-champ-pill" id="pvChampPill" style="display: none;"></span>
+      </div>
+
+      <div class="pv-legend">
+        <span class="pv-legend-item"><span class="pv-line-swatch win"></span> Win Path</span>
+        <span class="pv-legend-item"><span class="pv-line-swatch loss"></span> Loss Drop</span>
+        <span class="pv-legend-item"><span class="pv-dot" style="background:#38bdf8;"></span> Ready</span>
+        <span class="pv-legend-item"><span class="pv-dot" style="background:#6366f1;"></span> Bye</span>
+        <span class="pv-legend-item"><span class="pv-dot" style="background:#10b981;"></span> Done</span>
+      </div>
+
+      <div class="pv-controls">
+        <label style="font-size: 0.75rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px;">
+          <input type="checkbox" id="chkPvShowEdges" checked onchange="drawPlayerViewEdges()" />
+          Lines
+        </label>
+        <button style="padding: 5px 10px; font-size: 0.78rem;" onclick="adjustPvZoom(-0.1)" title="Zoom Out">−</button>
+        <span id="pvZoomLabel" style="font-size: 0.75rem; color: var(--text-muted); min-width: 38px; text-align: center;">100%</span>
+        <button style="padding: 5px 10px; font-size: 0.78rem;" onclick="adjustPvZoom(0.1)" title="Zoom In">+</button>
+        <button style="padding: 5px 10px; font-size: 0.78rem;" onclick="resetPvZoom()" title="Reset Zoom">1:1</button>
+        <button class="primary" onclick="exitPlayerView()">← Back to Admin View</button>
+      </div>
+    </div>
+
+    <div class="pv-arena-container" id="pvArenaContainer">
+      <div class="pv-scale-stage" id="pvScaleStage">
+        <svg class="dag-canvas" id="pvDagCanvas">
+          <defs>
+            <marker id="pv-arrow-win" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+            </marker>
+            <marker id="pv-arrow-loss" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444" />
+            </marker>
+          </defs>
+        </svg>
+        <div id="pvBracketRoot" class="pv-horizontal-flow"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules Modal -->
+  <div class="modal-overlay" id="rulesModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>📜 Rules Followed by the DAG Bracket Algorithm</h2>
+        <button onclick="closeRulesModal()">✕ Close</button>
+      </div>
+      <div class="rule-item">
+        <div class="rule-title">1. Directed Acyclic Graph (DAG) Invariance</div>
+        <div class="rule-desc">Matches are nodes ($V$), progression paths are directed edges ($E_{\text{win}}, E_{\text{loss}}$). Temporal progress is strictly forward; no cycles or circular loops can ever exist.</div>
+      </div>
+      <div class="rule-item">
+        <div class="rule-title">2. True Double Elimination (The 2-Loss Rule)</div>
+        <div class="rule-desc">A competitor is eliminated if and only if they accumulate 2 match losses. 0 losses = Winners Bracket; 1 loss = Losers Bracket; 2 losses = Eliminated.</div>
+      </div>
+      <div class="rule-item">
+        <div class="rule-title">3. Grand Finals & Bracket Reset Invariant</div>
+        <div class="rule-desc">In the Grand Finals, the WB Champion (0 losses) plays the LB Champion (1 loss). If the LB Champion wins, the WB Champion has only 1 loss, triggering an immediate <b>Bracket Reset Rematch</b>. The winner of the rematch is crowned Champion. If the WB Champion wins Match 1, the reset match is marked <b>SKIPPED</b>.</div>
+      </div>
+      <div class="rule-item">
+        <div class="rule-title">4. Power-of-2 Normalization & Standard Seeding</div>
+        <div class="rule-desc">For $N$ competitors, bracket size is normalized to $P = 2^{\lceil \log_2 N \rceil}$. $B = P - N$ byes are allocated strictly to top seeds (Seeds 1 to $B$). Matchups follow standard recursive seeding ($1 \text{ vs } P, 2 \text{ vs } P-1, \dots$).</div>
+      </div>
+      <div class="rule-item">
+        <div class="rule-title">5. Topological Bye Auto-Advancement</div>
+        <div class="rule-desc">Bye matches resolve transitively across the graph without consuming physical table or referee resources.</div>
+      </div>
+      <div class="rule-item">
+        <div class="rule-title">6. Topological Dead-Slot Pruning</div>
+        <div class="rule-desc">Because a bye match in WB produces no loser, downstream matches in LB waiting for that non-existent loser automatically detect the dead slot and advance the active competitor as an automatic LB bye.</div>
+      </div>
+      <div class="rule-item">
+        <div class="rule-title">7. Multi-Source Slot Isolation</div>
+        <div class="rule-desc">Each slot tracks its source match ID (`player1SourceMatchId`, `player2SourceMatchId`). Rolling back Match A never wipes out Match B's feeder competitor in Match C.</div>
+      </div>
+      <div class="rule-item">
+        <div class="rule-title">8. Downstream Invalidation Guard (DFS Traversal)</div>
+        <div class="rule-desc">An arbiter cannot override an upstream match if any downstream match in its subgraph has already started (`ON_DECK`, `IN_PROGRESS`, `COMPLETED`), preventing corrupted tournament history.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --------------------------------------------------------------------------
+    // Embedded DagBracketEngine (Synchronized with dagEngine.js)
+    // --------------------------------------------------------------------------
+    class DagBracketEngine {
+      constructor(matches = []) {
+        this.matches = new Map(
+          matches.map((m) => [
+            m.id,
+            {
+              player1SourceMatchId: null,
+              player2SourceMatchId: null,
+              resetTriggered: false,
+              ...m,
+            },
+          ])
+        );
+      }
+
+      getMatch(id) {
+        return this.matches.get(id);
+      }
+
+      getAllMatches() {
+        return Array.from(this.matches.values());
+      }
+
+      setSlot(targetMatchId, slot, registrationId, sourceMatchId = null) {
+        const target = this.getMatch(targetMatchId);
+        if (!target) return;
+
+        if (slot === 1) {
+          target.player1RegId = registrationId;
+          target.player1SourceMatchId = sourceMatchId;
+        } else if (slot === 2) {
+          target.player2RegId = registrationId;
+          target.player2SourceMatchId = sourceMatchId;
+        }
+        this.refreshStatus(target);
+      }
+
+      clearSlotFromSource(targetMatchId, sourceMatchId, slot) {
+        const target = this.getMatch(targetMatchId);
+        if (!target) return;
+
+        if (slot === 1 && target.player1SourceMatchId === sourceMatchId) {
+          target.player1RegId = null;
+          target.player1SourceMatchId = null;
+        } else if (slot === 2 && target.player2SourceMatchId === sourceMatchId) {
+          target.player2RegId = null;
+          target.player2SourceMatchId = null;
+        }
+        this.refreshStatus(target);
+      }
+
+      refreshStatus(match) {
+        if (["COMPLETED", "IN_PROGRESS", "ON_DECK", "SKIPPED"].includes(match.status)) return;
+        const p1 = match.player1RegId;
+        const p2 = match.player2RegId;
+        const isP1Absent = p1 === "NO player";
+        const isP2Absent = p2 === "NO player";
+        const hasP1 = Boolean(p1) && !isP1Absent;
+        const hasP2 = Boolean(p2) && !isP2Absent;
+
+        // Both slots are absent ("NO player") -> auto-resolve as DEAD_BYE and propagate "NO player" forward
+        if (isP1Absent && isP2Absent) {
+          match.winnerRegId = null;
+          match.loserRegId = null;
+          match.winMethod = "DEAD_BYE";
+          match.status = "COMPLETED";
+          if (match.nextWinMatchId) {
+            this.setSlot(match.nextWinMatchId, match.nextWinSlot, "NO player", match.id);
+          }
+          if (match.nextLossMatchId) {
+            this.setSlot(match.nextLossMatchId, match.nextLossSlot, "NO player", match.id);
+          }
+          return;
+        }
+
+        if ((hasP1 && isP2Absent) || (hasP2 && isP1Absent) || (match.isBye && (hasP1 || hasP2))) {
+          match.status = "BYE";
+        } else if (hasP1 && hasP2) {
+          match.status = "READY";
+        } else {
+          match.status = "PENDING";
+        }
+      }
+
+      completeMatch(matchId, winnerRegId, loserRegId = null, winMethod = "PIN") {
+        const match = this.getMatch(matchId);
+        if (!match) return;
+
+        match.winnerRegId = winnerRegId;
+        match.loserRegId = (loserRegId && loserRegId !== "NO player") ? loserRegId : null;
+        match.winMethod = winMethod;
+        match.status = "COMPLETED";
+
+        if (match.nextWinMatchId && winnerRegId) {
+          this.setSlot(match.nextWinMatchId, match.nextWinSlot, winnerRegId, match.id);
+        }
+        if (match.nextLossMatchId) {
+          if (match.loserRegId) {
+            this.setSlot(match.nextLossMatchId, match.nextLossSlot, match.loserRegId, match.id);
+          } else if (winMethod === "BYE" || winMethod === "DEAD_BYE") {
+            this.setSlot(match.nextLossMatchId, match.nextLossSlot, "NO player", match.id);
+          }
+        }
+
+        // True Double Elimination: Grand Finals Bracket Reset Handling
+        if (match.resetMatchId) {
+          const resetMatch = this.getMatch(match.resetMatchId);
+          if (winnerRegId === match.player1RegId) {
+            match.resetTriggered = false;
+            if (resetMatch) {
+              resetMatch.status = "SKIPPED";
+              resetMatch.skippedReason = "WB Champion won Match 1 (Undefeated; Reset not required)";
+            }
+          } else {
+            match.resetTriggered = true;
+            this.setSlot(match.resetMatchId, 1, loserRegId, match.id);
+            this.setSlot(match.resetMatchId, 2, winnerRegId, match.id);
+            resetMatch.status = "READY";
+          }
+        }
+
+        return match;
+      }
+
+      getDownstreamMatches(startMatchId, visited = new Set()) {
+        const match = this.getMatch(startMatchId);
+        if (!match) return [];
+        const edges = [match.nextWinMatchId, match.nextLossMatchId, match.resetMatchId].filter(Boolean);
+        for (const nextId of edges) {
+          if (!visited.has(nextId)) {
+            visited.add(nextId);
+            this.getDownstreamMatches(nextId, visited);
+          }
+        }
+        return [...visited];
+      }
+
+      overrideMatch(matchId, newWinnerRegId, newLoserRegId = null, winMethod = "PIN") {
+        const match = this.getMatch(matchId);
+        if (!match) return { ok: false, message: "Match not found" };
+
+        const downstreamIds = this.getDownstreamMatches(matchId);
+        for (const id of downstreamIds) {
+          const dm = this.getMatch(id);
+          if (["ON_DECK", "IN_PROGRESS", "COMPLETED"].includes(dm.status)) {
+            return {
+              ok: false,
+              code: "OVERRIDE_BLOCKED",
+              message: `Cannot override Match #${match.number}: downstream Match #${dm.number} is ${dm.status}`,
+              blockingMatchId: dm.id,
+            };
+          }
+        }
+
+        if (match.nextWinMatchId) {
+          this.clearSlotFromSource(match.nextWinMatchId, match.id, match.nextWinSlot);
+        }
+        if (match.nextLossMatchId) {
+          this.clearSlotFromSource(match.nextLossMatchId, match.id, match.nextLossSlot);
+        }
+        if (match.resetMatchId) {
+          this.clearSlotFromSource(match.resetMatchId, match.id, 1);
+          this.clearSlotFromSource(match.resetMatchId, match.id, 2);
+          const rm = this.getMatch(match.resetMatchId);
+          if (rm.status === "SKIPPED") {
+            rm.status = "PENDING";
+            rm.skippedReason = null;
+          }
+        }
+
+        match.status = "PENDING";
+        this.completeMatch(matchId, newWinnerRegId, newLoserRegId, winMethod);
+        return { ok: true, match };
+      }
+
+      findFeederMatch(targetMatchId, slot) {
+        for (const m of this.matches.values()) {
+          if (m.nextWinMatchId === targetMatchId && m.nextWinSlot === slot) return { match: m, edge: "WIN" };
+          if (m.nextLossMatchId === targetMatchId && m.nextLossSlot === slot) return { match: m, edge: "LOSS" };
+          if (m.resetMatchId === targetMatchId) return { match: m, edge: "RESET" };
+        }
+        return null;
+      }
+
+      isSlotDead(targetMatchId, slot, visited = new Set()) {
+        const key = `${targetMatchId}_${slot}`;
+        if (visited.has(key)) return true;
+        visited.add(key);
+
+        const target = this.getMatch(targetMatchId);
+        if (target) {
+          const slotVal = slot === 1 ? target.player1RegId : target.player2RegId;
+          if (slotVal === "NO player") return true;
+        }
+
+        const feeder = this.findFeederMatch(targetMatchId, slot);
+        if (!feeder) return true;
+
+        const fm = feeder.match;
+        if (fm.status === "COMPLETED") {
+          const output = feeder.edge === "WIN" ? fm.winnerRegId : fm.loserRegId;
+          return !output || output === "NO player";
+        }
+
+        const fmP1Real = fm.player1RegId && fm.player1RegId !== "NO player";
+        const fmP2Real = fm.player2RegId && fm.player2RegId !== "NO player";
+        if (fm.status === "PENDING" && !fmP1Real && !fmP2Real) {
+          if (this.isSlotDead(fm.id, 1, visited) && this.isSlotDead(fm.id, 2, visited)) return true;
+        }
+        return false;
+      }
+
+      autoAdvanceByes() {
+        let advancedCount = 0;
+        let foundBye = true;
+        while (foundBye) {
+          foundBye = false;
+          for (const m of this.matches.values()) {
+            if (["COMPLETED", "SKIPPED"].includes(m.status)) continue;
+            const p1 = m.player1RegId && m.player1RegId !== "NO player" ? m.player1RegId : null;
+            const p2 = m.player2RegId && m.player2RegId !== "NO player" ? m.player2RegId : null;
+
+            // Initial Bye match
+            if ((m.isBye || m.status === "BYE") && (p1 || p2)) {
+              this.completeMatch(m.id, p1 || p2, null, "BYE");
+              advancedCount++;
+              foundBye = true;
+              continue;
+            }
+
+            // Downstream slot 2 dead
+            if (p1 && !p2 && this.isSlotDead(m.id, 2)) {
+              this.completeMatch(m.id, p1, null, "BYE");
+              advancedCount++;
+              foundBye = true;
+              continue;
+            }
+
+            // Downstream slot 1 dead
+            if (p2 && !p1 && this.isSlotDead(m.id, 1)) {
+              this.completeMatch(m.id, p2, null, "BYE");
+              advancedCount++;
+              foundBye = true;
+              continue;
+            }
+
+            // Both dead
+            if (!p1 && !p2 && this.isSlotDead(m.id, 1) && this.isSlotDead(m.id, 2)) {
+              m.status = "COMPLETED";
+              m.winnerRegId = null;
+              m.loserRegId = null;
+              m.winMethod = "DEAD_BYE";
+              if (m.nextWinMatchId) {
+                this.setSlot(m.nextWinMatchId, m.nextWinSlot, "NO player", m.id);
+              }
+              if (m.nextLossMatchId) {
+                this.setSlot(m.nextLossMatchId, m.nextLossSlot, "NO player", m.id);
+              }
+              advancedCount++;
+              foundBye = true;
+            }
+          }
+        }
+        return advancedCount;
+      }
+    }
+
+    // --------------------------------------------------------------------------
+    // Embedded Bracket Generator Algorithm
+    // --------------------------------------------------------------------------
+    function getBracketSeeds(numSlots) {
+      if (numSlots <= 2) return [1, 2];
+      let rounds = Math.log2(numSlots) - 1;
+      let seeds = [1, 2];
+      for (let i = 0; i < rounds; i++) {
+        const next = [];
+        const sum = seeds.length * 2 + 1;
+        for (const s of seeds) {
+          next.push(s);
+          next.push(sum - s);
+        }
+        seeds = next;
+      }
+      return seeds;
+    }
+
+    function generateTournamentDAG(playerCount, type = "DOUBLE_ELIM") {
+      const N = Math.max(2, Math.floor(playerCount));
+      const playerList = [];
+      for (let i = 1; i <= N; i++) {
+        playerList.push(`Competitor ${i}`);
+      }
+
+      const P = Math.pow(2, Math.ceil(Math.log2(N)));
+      const R = Math.log2(P);
+      const byesCount = P - N;
+      const matches = [];
+      const seeds = getBracketSeeds(P);
+      let matchCounter = 1;
+
+      // WB Round 1
+      const r1Count = P / 2;
+      for (let i = 0; i < r1Count; i++) {
+        const s1 = seeds[2 * i];
+        const s2 = seeds[2 * i + 1];
+        const isBye1 = s1 > N;
+        const isBye2 = s2 > N;
+        const isBye = isBye1 || isBye2;
+        const p1 = isBye1 ? "NO player" : playerList[s1 - 1];
+        const p2 = isBye2 ? "NO player" : playerList[s2 - 1];
+
+        let nextWinId = null;
+        let nextWinSlot = null;
+        if (R > 1) {
+          nextWinId = `wb_r2_m${Math.floor(i / 2)}`;
+          nextWinSlot = (i % 2) + 1;
+        } else {
+          nextWinId = type === "DOUBLE_ELIM" ? "grand_final" : null;
+          nextWinSlot = 1;
+        }
+
+        let nextLossId = null;
+        let nextLossSlot = null;
+        if (type === "DOUBLE_ELIM") {
+          if (R > 1) {
+            nextLossId = `lb_r1_m${Math.floor(i / 2)}`;
+            nextLossSlot = (i % 2) + 1;
+          } else {
+            nextLossId = "grand_final";
+            nextLossSlot = 2;
+          }
+        }
+
+        matches.push({
+          id: `wb_r1_m${i}`,
+          number: matchCounter++,
+          label: R === 1 ? "Championship Match" : `WB R1 M${i + 1}`,
+          round: 1,
+          roundName: R === 1 ? "Final" : "WB Round 1",
+          bracket: "WINNERS",
+          player1RegId: p1,
+          player2RegId: p2,
+          player1Seed: s1 <= N ? s1 : null,
+          player2Seed: s2 <= N ? s2 : null,
+          isBye: isBye,
+          status: isBye ? "BYE" : (p1 !== "NO player" && p2 !== "NO player" ? "READY" : "PENDING"),
+          nextWinMatchId: nextWinId,
+          nextWinSlot: nextWinSlot,
+          nextLossMatchId: nextLossId,
+          nextLossSlot: nextLossSlot,
+        });
+      }
+
+      // WB Rounds 2 to R
+      for (let r = 2; r <= R; r++) {
+        const count = P / Math.pow(2, r);
+        for (let i = 0; i < count; i++) {
+          const isWbFinal = r === R;
+          let nextWinId = null;
+          let nextWinSlot = null;
+          if (!isWbFinal) {
+            nextWinId = `wb_r${r + 1}_m${Math.floor(i / 2)}`;
+            nextWinSlot = (i % 2) + 1;
+          } else {
+            nextWinId = type === "DOUBLE_ELIM" ? "grand_final" : null;
+            nextWinSlot = 1;
+          }
+
+          let nextLossId = null;
+          let nextLossSlot = null;
+          if (type === "DOUBLE_ELIM") {
+            nextLossId = `lb_r${2 * (r - 1)}_m${i}`;
+            nextLossSlot = 2;
+          }
+
+          matches.push({
+            id: `wb_r${r}_m${i}`,
+            number: matchCounter++,
+            label: isWbFinal ? "Winners Final" : `WB R${r} M${i + 1}`,
+            round: r,
+            roundName: isWbFinal ? "Winners Final" : `WB Round ${r}`,
+            bracket: "WINNERS",
+            player1RegId: null,
+            player2RegId: null,
+            isBye: false,
+            status: "PENDING",
+            nextWinMatchId: nextWinId,
+            nextWinSlot: nextWinSlot,
+            nextLossMatchId: nextLossId,
+            nextLossSlot: nextLossSlot,
+          });
+        }
+      }
+
+      // Losers Bracket
+      if (type === "DOUBLE_ELIM") {
+        if (R > 1) {
+          for (let k = 1; k <= R - 1; k++) {
+            const M = P / Math.pow(2, k + 1);
+
+            // LB Round 2k - 1 (Minor)
+            for (let i = 0; i < M; i++) {
+              matches.push({
+                id: `lb_r${2 * k - 1}_m${i}`,
+                number: matchCounter++,
+                label: `LB R${2 * k - 1} M${i + 1}`,
+                round: 2 * k - 1,
+                roundName: `LB Round ${2 * k - 1}`,
+                bracket: "LOSERS",
+                player1RegId: null,
+                player2RegId: null,
+                isBye: false,
+                status: "PENDING",
+                nextWinMatchId: `lb_r${2 * k}_m${i}`,
+                nextWinSlot: 1,
+                nextLossMatchId: null,
+                nextLossSlot: null,
+              });
+            }
+
+            // LB Round 2k (Major)
+            const isLbFinal = k === R - 1;
+            for (let i = 0; i < M; i++) {
+              let nextWinId = null;
+              let nextWinSlot = null;
+              if (!isLbFinal) {
+                nextWinId = `lb_r${2 * k + 1}_m${Math.floor(i / 2)}`;
+                nextWinSlot = (i % 2) + 1;
+              } else {
+                nextWinId = "grand_final";
+                nextWinSlot = 2;
+              }
+
+              matches.push({
+                id: `lb_r${2 * k}_m${i}`,
+                number: matchCounter++,
+                label: isLbFinal ? "Losers Final" : `LB R${2 * k} M${i + 1}`,
+                round: 2 * k,
+                roundName: isLbFinal ? "Losers Final" : `LB Round ${2 * k}`,
+                bracket: "LOSERS",
+                player1RegId: null,
+                player2RegId: null,
+                isBye: false,
+                status: "PENDING",
+                nextWinMatchId: nextWinId,
+                nextWinSlot: nextWinSlot,
+                nextLossMatchId: null,
+                nextLossSlot: null,
+              });
+            }
+          }
+        }
+
+        // Grand Final Match 1
+        matches.push({
+          id: "grand_final",
+          number: matchCounter++,
+          label: "Grand Championship (Match 1)",
+          roundName: "Grand Final",
+          bracket: "FINALS",
+          player1RegId: null,
+          player2RegId: null,
+          isBye: false,
+          status: "PENDING",
+          resetMatchId: "grand_final_reset",
+          nextWinMatchId: null,
+          nextLossMatchId: null,
+        });
+
+        // Grand Final Reset Match 2
+        matches.push({
+          id: "grand_final_reset",
+          number: matchCounter++,
+          label: "Grand Final Reset (Decider - If Needed)",
+          roundName: "Grand Final Reset",
+          bracket: "FINALS",
+          isResetMatch: true,
+          player1RegId: null,
+          player2RegId: null,
+          isBye: false,
+          status: "PENDING",
+          nextWinMatchId: null,
+          nextLossMatchId: null,
+        });
+      }
+
+      return {
+        playerCount: N,
+        bracketSize: P,
+        byesCount: byesCount,
+        totalRoundsWB: R,
+        totalRoundsLB: type === "DOUBLE_ELIM" && R > 1 ? 2 * (R - 1) : 0,
+        type: type,
+        matches: matches,
+      };
+    }
+
+    // --------------------------------------------------------------------------
+    // State & Visualizer Logic
+    // --------------------------------------------------------------------------
+    let currentConfig = null;
+    let engine = null;
+    let selectedMatchId = null;
+
+    function setPlayerCount(num) {
+      document.getElementById("playerCountInput").value = num;
+      document.querySelectorAll(".preset-pill").forEach(p => p.classList.remove("active"));
+      const targetPill = document.getElementById(`pill${num}`);
+      if (targetPill) targetPill.classList.add("active");
+      generateAndRender();
+    }
+
+    function log(msg, type = "normal") {
+      const logBox = document.getElementById("logBox");
+      const d = new Date().toLocaleTimeString();
+      let colorClass = "";
+      if (type === "win") colorClass = "log-win";
+      if (type === "loss") colorClass = "log-loss";
+      if (type === "alert") colorClass = "log-alert";
+
+      logBox.innerHTML = `
+        <div class="log-item">
+          <span class="log-time">[${d}]</span>
+          <span class="${colorClass}">${msg}</span>
+        </div>
+      ` + logBox.innerHTML;
+    }
+
+    function generateAndRender() {
+      const N = parseInt(document.getElementById("playerCountInput").value, 10) || 21;
+      const type = document.getElementById("bracketTypeSelect").value;
+
+      currentConfig = generateTournamentDAG(N, type);
+      engine = new DagBracketEngine(currentConfig.matches);
+
+      log(`Generated new DAG bracket for ${currentConfig.playerCount} competitors (${currentConfig.type})`, "alert");
+      log(`Bracket Size: ${currentConfig.bracketSize} slots, ${currentConfig.byesCount} Top Seed Byes, ${currentConfig.matches.length} Total Nodes`);
+
+      renderBracketDOM();
+      updateMetrics();
+      drawEdges();
+    }
+
+    function updateMetrics() {
+      if (!currentConfig || !engine) return;
+      const matches = engine.getAllMatches();
+      const ready = matches.filter(m => m.status === "READY").length;
+      const completed = matches.filter(m => m.status === "COMPLETED").length;
+
+      document.getElementById("statPlayerCount").innerText = currentConfig.playerCount;
+      document.getElementById("statBracketSize").innerText = currentConfig.bracketSize;
+      document.getElementById("statByesCount").innerText = currentConfig.byesCount;
+      document.getElementById("statTotalMatches").innerText = currentConfig.matches.length;
+      document.getElementById("statReadyMatches").innerText = ready;
+      document.getElementById("statCompletedMatches").innerText = completed;
+    }
+
+    function renderBracketDOM() {
+      const root = document.getElementById("bracketRoot");
+      root.innerHTML = "";
+
+      const matches = engine.getAllMatches();
+
+      // Separate by Bracket Type
+      const wbMatches = matches.filter(m => m.bracket === "WINNERS");
+      const lbMatches = matches.filter(m => m.bracket === "LOSERS");
+      const finalsMatches = matches.filter(m => m.bracket === "FINALS");
+
+      // 1. Winners Bracket Section
+      if (wbMatches.length > 0) {
+        const wbTitle = document.createElement("div");
+        wbTitle.className = "bracket-section-header";
+        wbTitle.innerHTML = `🏆 Winners Bracket (${currentConfig.totalRoundsWB} Rounds)`;
+        root.appendChild(wbTitle);
+
+        const wbRow = document.createElement("div");
+        wbRow.className = "rounds-row";
+
+        for (let r = 1; r <= currentConfig.totalRoundsWB; r++) {
+          const roundMatches = wbMatches.filter(m => m.round === r);
+          const col = document.createElement("div");
+          col.className = "round-column";
+          col.innerHTML = `<div class="round-title">${roundMatches[0].roundName}</div>`;
+
+          roundMatches.forEach(m => {
+            col.appendChild(createMatchCardEl(m));
+          });
+          wbRow.appendChild(col);
+        }
+        root.appendChild(wbRow);
+      }
+
+      // 2. Losers Bracket Section
+      if (lbMatches.length > 0) {
+        const lbTitle = document.createElement("div");
+        lbTitle.className = "bracket-section-header";
+        lbTitle.innerHTML = `🛡️ Losers Bracket (${currentConfig.totalRoundsLB} Rounds)`;
+        root.appendChild(lbTitle);
+
+        const lbRow = document.createElement("div");
+        lbRow.className = "rounds-row";
+
+        for (let r = 1; r <= currentConfig.totalRoundsLB; r++) {
+          const roundMatches = lbMatches.filter(m => m.round === r);
+          const col = document.createElement("div");
+          col.className = "round-column";
+          col.innerHTML = `<div class="round-title">${roundMatches[0].roundName}</div>`;
+
+          roundMatches.forEach(m => {
+            col.appendChild(createMatchCardEl(m));
+          });
+          lbRow.appendChild(col);
+        }
+        root.appendChild(lbRow);
+      }
+
+      // 3. Grand Finals Section
+      if (finalsMatches.length > 0) {
+        const gfTitle = document.createElement("div");
+        gfTitle.className = "bracket-section-header";
+        gfTitle.innerHTML = `👑 Grand Championship (True Double Elimination: 2-Loss Guarantee)`;
+        root.appendChild(gfTitle);
+
+        const gfRow = document.createElement("div");
+        gfRow.className = "rounds-row";
+        const col = document.createElement("div");
+        col.className = "round-column";
+        col.style.width = "300px";
+        col.innerHTML = `<div class="round-title">Grand Finals Stage</div>`;
+        finalsMatches.forEach(m => {
+          col.appendChild(createMatchCardEl(m));
+        });
+        gfRow.appendChild(col);
+        root.appendChild(gfRow);
+      }
+    }
+
+    function createMatchCardEl(m) {
+      const card = document.createElement("div");
+      const isDead = m.status === "COMPLETED" && !m.winnerRegId;
+      card.id = `card-${m.id}`;
+      card.className = `match-card ${m.status} ${isDead ? 'DEAD' : ''} ${selectedMatchId === m.id ? 'highlighted' : ''}`;
+
+      card.onclick = () => selectMatch(m.id);
+      card.onmouseenter = () => highlightEdges(m.id);
+      card.onmouseleave = () => resetHighlightEdges();
+
+      let p1Display = m.player1RegId;
+      if (!p1Display || p1Display === "NO player") {
+        p1Display = (m.player1RegId === "NO player" || m.isBye || (m.round === 1 && m.bracket === "WINNERS"))
+          ? `<span class="bye-text" style="color: #64748b; font-style: italic;">NO player</span>`
+          : `<i>waiting feeder...</i>`;
+      }
+      let p2Display = m.player2RegId;
+      if (!p2Display || p2Display === "NO player") {
+        p2Display = (m.player2RegId === "NO player" || m.isBye || (m.round === 1 && m.bracket === "WINNERS"))
+          ? `<span class="bye-text" style="color: #64748b; font-style: italic;">NO player</span>`
+          : `<i>waiting feeder...</i>`;
+      }
+      if (m.player1Seed) p1Display = `<span class="seed-tag">#${m.player1Seed}</span> ${p1Display}`;
+      if (m.player2Seed) p2Display = `<span class="seed-tag">#${m.player2Seed}</span> ${p2Display}`;
+
+      // Annotate loss counts for Grand Finals
+      if (m.id === "grand_final") {
+        if (m.player1RegId) p1Display += ` <span class="seed-tag" style="background:#065f46;color:#a7f3d0;">0 Losses</span>`;
+        if (m.player2RegId) p2Display += ` <span class="loss-pill">1 Loss</span>`;
+      } else if (m.id === "grand_final_reset") {
+        if (m.player1RegId) p1Display += ` <span class="loss-pill">1 Loss</span>`;
+        if (m.player2RegId) p2Display += ` <span class="loss-pill">1 Loss</span>`;
+      }
+
+      let winTarget = m.nextWinMatchId ? `#${engine.getMatch(m.nextWinMatchId).number} (S${m.nextWinSlot})` : (m.resetMatchId ? "CHAMPION 🏆 (or Reset if LB wins)" : "CHAMPION 🏆");
+      let lossTarget = m.nextLossMatchId ? `#${engine.getMatch(m.nextLossMatchId).number} (S${m.nextLossSlot})` : "Eliminated ❌";
+
+      let statusDisplay = m.status;
+      if (m.status === "SKIPPED") statusDisplay = "SKIPPED (Reset Not Needed)";
+      else if (m.winMethod === "DEAD_BYE") statusDisplay = "NO PLAYERS";
+
+      card.innerHTML = `
+        <div class="match-header">
+          <span><b>#${m.number}:</b> ${m.label}</span>
+          <span class="status-badge status-${m.status}">${statusDisplay}</span>
+        </div>
+
+        <div class="competitor ${m.winnerRegId && m.winnerRegId === m.player1RegId ? 'winner' : ''} ${m.loserRegId && m.loserRegId === m.player1RegId ? 'loser' : ''}">
+          <span>${p1Display}</span>
+          ${m.status === 'READY' && m.player1RegId && m.player1RegId !== 'NO player' ? `<button class="win-btn" onclick="userPinMatch(event, '${m.id}', '${m.player1RegId}', '${m.player2RegId}')">Pin</button>` : ''}
+          ${m.status === 'BYE' && m.player1RegId && m.player1RegId !== 'NO player' ? `<button class="win-btn" style="background:#4338ca;" onclick="userAdvanceBye(event, '${m.id}')">Advance</button>` : ''}
+        </div>
+
+        <div class="competitor ${m.winnerRegId && m.winnerRegId === m.player2RegId ? 'winner' : ''} ${m.loserRegId && m.loserRegId === m.player2RegId ? 'loser' : ''}">
+          <span>${p2Display}</span>
+          ${m.status === 'READY' && m.player2RegId && m.player2RegId !== 'NO player' ? `<button class="win-btn" onclick="userPinMatch(event, '${m.id}', '${m.player2RegId}', '${m.player1RegId}')">Pin</button>` : ''}
+          ${m.status === 'BYE' && m.player2RegId && m.player2RegId !== 'NO player' ? `<button class="win-btn" style="background:#4338ca;" onclick="userAdvanceBye(event, '${m.id}')">Advance</button>` : ''}
+        </div>
+
+        <div class="edge-info">
+          <span class="edge-win">&rarr; Win: ${winTarget}</span>
+          ${m.nextLossMatchId ? `<span class="edge-loss">&rarr; Loss: ${lossTarget}</span>` : ''}
+          ${m.resetMatchId ? `<span style="color:#f59e0b;">&rarr; LB Win: Triggers Reset Rematch</span>` : ''}
+          ${m.skippedReason ? `<span style="color:var(--text-muted);font-style:italic;">Reason: ${m.skippedReason}</span>` : ''}
+        </div>
+      `;
+      return card;
+    }
+
+    function selectMatch(id) {
+      selectedMatchId = id;
+      document.querySelectorAll(".match-card").forEach(c => c.classList.remove("highlighted"));
+      const card = document.getElementById(`card-${id}`);
+      if (card) card.classList.add("highlighted");
+
+      const m = engine.getMatch(id);
+      const inspector = document.getElementById("nodeInspector");
+      const downstream = engine.getDownstreamMatches(id);
+
+      inspector.innerHTML = `
+        <div class="inspector-row">
+          <span class="inspector-label">Match ID:</span>
+          <b>${m.id} (#${m.number})</b>
+        </div>
+        <div class="inspector-row">
+          <span class="inspector-label">Round / Stage:</span>
+          <span>${m.roundName} (${m.bracket})</span>
+        </div>
+        <div class="inspector-row">
+          <span class="inspector-label">Current Status:</span>
+          <span class="status-badge status-${m.status}">${m.status}</span>
+        </div>
+        <div class="inspector-row">
+          <span class="inspector-label">Competitor 1:</span>
+          <span>${m.player1RegId || '(empty)'}</span>
+        </div>
+        <div class="inspector-row">
+          <span class="inspector-label">Competitor 2:</span>
+          <span>${m.player2RegId || '(empty)'}</span>
+        </div>
+        <div class="inspector-row">
+          <span class="inspector-label">Winner / Method:</span>
+          <span>${m.winnerRegId || '-'} (${m.winMethod || 'N/A'})</span>
+        </div>
+        <div class="inspector-row">
+          <span class="inspector-label">Feeds Winner To:</span>
+          <span>${m.nextWinMatchId ? `${m.nextWinMatchId} (Slot ${m.nextWinSlot})` : (m.resetMatchId ? 'CHAMPION (or Reset)' : 'CHAMPION')}</span>
+        </div>
+        <div class="inspector-row">
+          <span class="inspector-label">Downstream Nodes:</span>
+          <span>${downstream.length} node(s)</span>
+        </div>
+      `;
+    }
+
+    function userPinMatch(event, matchId, winner, loser) {
+      event.stopPropagation();
+      engine.completeMatch(matchId, winner, loser, "PIN");
+      const m = engine.getMatch(matchId);
+
+      if (matchId === "grand_final") {
+        if (m.resetTriggered) {
+          log(`🔥 GRAND FINALS BRACKET RESET! ${winner} (from LB) pinned undefeated ${loser} (from WB)! Both have 1 loss. Rematch decider is READY!`, "alert");
+        } else {
+          log(`🏆 WB Champion ${winner} won Grand Final Match 1! Undefeated with 0 losses -> TOURNAMENT CHAMPION!`, "win");
+        }
+      } else if (matchId === "grand_final_reset") {
+        log(`🏆 DECIDER MATCH OVER! ${winner} pinned ${loser} -> TOURNAMENT GRAND CHAMPION!`, "win");
+      } else {
+        log(`Match #${m.number} [${m.label}] pinned: ${winner} won over ${loser}`, "win");
+      }
+
+      renderBracketDOM();
+      updateMetrics();
+      drawEdges();
+    }
+
+    function userAdvanceBye(event, matchId) {
+      event.stopPropagation();
+      const m = engine.getMatch(matchId);
+      const winner = (m.player1RegId && m.player1RegId !== "NO player") ? m.player1RegId : m.player2RegId;
+      if (winner) {
+        engine.completeMatch(matchId, winner, null, "BYE");
+        renderBracketDOM();
+        updateMetrics();
+        drawEdges();
+        log(`✔ Advanced BYE for Match #${m.number} [${m.label}]: ${winner} advances to next round.`, "win");
+      }
+    }
+
+    function triggerAutoByes() {
+      const count = engine.autoAdvanceByes();
+      log(`autoAdvanceByes() resolved: ${count} Bye(s) propagated across graph.`, "win");
+      renderBracketDOM();
+      updateMetrics();
+      drawEdges();
+    }
+
+    function simulateNextRound() {
+      triggerAutoByes();
+      const ready = engine.getAllMatches().filter(m => m.status === "READY");
+      if (ready.length === 0) {
+        log("No READY matches currently available.", "alert");
+        return;
+      }
+
+      log(`Simulating current round with ${ready.length} ready bout(s)...`, "alert");
+      ready.forEach(m => {
+        // If it's grand final, let's randomly test or pick player 1
+        engine.completeMatch(m.id, m.player1RegId, m.player2RegId, "PIN");
+      });
+      triggerAutoByes();
+      renderBracketDOM();
+      updateMetrics();
+      drawEdges();
+    }
+
+    function fastForwardAll() {
+      log("Fast-forwarding tournament to Grand Finals...", "alert");
+      let steps = 0;
+      while (steps < 45) {
+        steps++;
+        engine.autoAdvanceByes();
+        const ready = engine.getAllMatches().filter(m => m.status === "READY");
+        if (ready.length === 0) break;
+        ready.forEach(m => {
+          engine.completeMatch(m.id, m.player1RegId, m.player2RegId, "PIN");
+        });
+      }
+      engine.autoAdvanceByes();
+      renderBracketDOM();
+      updateMetrics();
+      drawEdges();
+
+      const finalMatch = engine.matches.has("grand_final_reset") && engine.getMatch("grand_final_reset").status === "COMPLETED"
+        ? engine.getMatch("grand_final_reset")
+        : (engine.matches.has("grand_final") ? engine.getMatch("grand_final") : engine.getAllMatches().find(m => m.round === currentConfig.totalRoundsWB));
+
+      if (finalMatch && finalMatch.winnerRegId) {
+        log(`🏆 TOURNAMENT CHAMPION: ${finalMatch.winnerRegId}!`, "alert");
+      }
+    }
+
+    function testSelectedOverride() {
+      if (!selectedMatchId) {
+        const completed = engine.getAllMatches().find(m => m.status === "COMPLETED" && m.winnerRegId && m.winMethod !== "BYE");
+        if (completed) selectedMatchId = completed.id;
+      }
+
+      if (!selectedMatchId) {
+        alert("Please complete at least one match before testing score override.");
+        return;
+      }
+
+      const m = engine.getMatch(selectedMatchId);
+      log(`--- ARBITER VIDEO REVIEW: Testing override on Match #${m.number} [${m.label}] ---`, "alert");
+      const curWinner = m.winnerRegId;
+      const curLoser = m.loserRegId || (curWinner === m.player1RegId ? m.player2RegId : m.player1RegId);
+
+      const res = engine.overrideMatch(m.id, curLoser, curWinner, "PIN");
+      if (res.ok) {
+        log(`✔ Override SUCCESSFUL: Match #${m.number} winner reversed to ${curLoser}. Downstream slots re-routed safely!`, "win");
+      } else {
+        log(`✖ Override BLOCKED [${res.code}]: ${res.message}`, "loss");
+      }
+      renderBracketDOM();
+      updateMetrics();
+      drawEdges();
+      selectMatch(m.id);
+    }
+
+    function drawEdges() {
+      const svg = document.getElementById("dagCanvas");
+      const container = document.getElementById("arenaContainer");
+      if (!svg || !container || !engine) return;
+
+      // Clear previous paths without destroying <defs> (cross-browser safe for Safari/Chrome/Firefox)
+      svg.querySelectorAll("path.dag-line").forEach(p => p.remove());
+
+      // Reset SVG dimensions before measuring so a previously larger bracket doesn't inflate scrollWidth/scrollHeight
+      svg.style.width = "0px";
+      svg.style.height = "0px";
+      svg.setAttribute("width", "0");
+      svg.setAttribute("height", "0");
+
+      const fullWidth = container.scrollWidth;
+      const fullHeight = container.scrollHeight;
+      svg.style.width = `${fullWidth}px`;
+      svg.style.height = `${fullHeight}px`;
+      svg.setAttribute("width", fullWidth);
+      svg.setAttribute("height", fullHeight);
+      svg.setAttribute("viewBox", `0 0 ${fullWidth} ${fullHeight}`);
+
+      const cRect = container.getBoundingClientRect();
+      const offsetX = cRect.left + container.clientLeft - container.scrollLeft;
+      const offsetY = cRect.top + container.clientTop - container.scrollTop;
+
+      const matches = engine.getAllMatches();
+      if (matches.length > 300) return;
+
+      matches.forEach(m => {
+        const fromEl = document.getElementById(`card-${m.id}`);
+        if (!fromEl) return;
+        const fRect = fromEl.getBoundingClientRect();
+
+        // Win Edge
+        if (m.nextWinMatchId) {
+          const toEl = document.getElementById(`card-${m.nextWinMatchId}`);
+          if (toEl) {
+            const tRect = toEl.getBoundingClientRect();
+            const startX = fRect.right - offsetX;
+            const startY = fRect.top + fRect.height * 0.35 - offsetY;
+            const endX = tRect.left - offsetX;
+            const endY = tRect.top + (m.nextWinSlot === 1 ? tRect.height * 0.35 : tRect.height * 0.65) - offsetY;
+            createPath(startX, startY, endX, endY, "win", `edge-from-${m.id} edge-to-${m.nextWinMatchId}`);
+          }
+        }
+
+        // Loss Edge
+        if (m.nextLossMatchId) {
+          const toEl = document.getElementById(`card-${m.nextLossMatchId}`);
+          if (toEl) {
+            const tRect = toEl.getBoundingClientRect();
+            const startX = fRect.right - offsetX;
+            const startY = fRect.top + fRect.height * 0.7 - offsetY;
+            const endX = tRect.left - offsetX;
+            const endY = tRect.top + (m.nextLossSlot === 1 ? tRect.height * 0.35 : tRect.height * 0.65) - offsetY;
+            createPath(startX, startY, endX, endY, "loss", `edge-from-${m.id} edge-to-${m.nextLossMatchId}`);
+          }
+        }
+
+        // Reset Match Edge
+        if (m.resetMatchId) {
+          const toEl = document.getElementById(`card-${m.resetMatchId}`);
+          if (toEl) {
+            const tRect = toEl.getBoundingClientRect();
+            const startX = fRect.right - offsetX;
+            const startY = fRect.top + fRect.height * 0.5 - offsetY;
+            const endX = tRect.left - offsetX;
+            const endY = tRect.top + tRect.height * 0.5 - offsetY;
+            createPath(startX, startY, endX, endY, "loss", `edge-from-${m.id} edge-to-${m.resetMatchId}`);
+          }
+        }
+      });
+    }
+
+    function createPath(x1, y1, x2, y2, type, classNames = "") {
+      const svg = document.getElementById("dagCanvas");
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      const dx = Math.max(30, (x2 - x1) * 0.5);
+      const d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+      path.setAttribute("d", d);
+      path.setAttribute("class", `dag-line ${type} ${classNames}`);
+      path.setAttribute("marker-end", type === "win" ? "url(#arrow-win)" : "url(#arrow-loss)");
+      svg.appendChild(path);
+    }
+
+    function highlightEdges(matchId) {
+      document.querySelectorAll(`.edge-from-${matchId}`).forEach(p => p.classList.add("active-edge"));
+      document.querySelectorAll(`.edge-to-${matchId}`).forEach(p => p.classList.add("active-edge"));
+    }
+
+    function resetHighlightEdges() {
+      document.querySelectorAll(".active-edge").forEach(p => p.classList.remove("active-edge"));
+    }
+
+    function openRulesModal() {
+      document.getElementById("rulesModal").style.display = "flex";
+    }
+
+    function closeRulesModal() {
+      document.getElementById("rulesModal").style.display = "none";
+    }
+
+    function resetTournament() {
+      document.getElementById("logBox").innerHTML = "";
+      generateAndRender();
+    }
+
+    // ========================================================================
+    // PLAYER VIEW (Read-Only, Compact Numbers Only, Left-to-Right Flow)
+    // ========================================================================
+    let isPlayerView = false;
+    let pvZoom = 1;
+
+    function getPlayerTag(regId) {
+      if (!regId) return "?";
+      if (regId === "NO player") return "—";
+      const match = String(regId).match(/(\d+)$/);
+      if (match) return `#${match[1]}`;
+      return regId;
+    }
+
+    function enterPlayerView() {
+      isPlayerView = true;
+      document.body.classList.add("player-view-mode");
+      renderPlayerView();
+      requestAnimationFrame(() => {
+        drawPlayerViewEdges();
+      });
+    }
+
+    function exitPlayerView() {
+      isPlayerView = false;
+      document.body.classList.remove("player-view-mode");
+      requestAnimationFrame(() => {
+        drawEdges();
+      });
+    }
+
+    function adjustPvZoom(delta) {
+      pvZoom = Math.min(1.6, Math.max(0.4, Math.round((pvZoom + delta) * 10) / 10));
+      applyPvZoom();
+    }
+
+    function resetPvZoom() {
+      pvZoom = 1;
+      applyPvZoom();
+    }
+
+    function applyPvZoom() {
+      const stage = document.getElementById("pvScaleStage");
+      stage.style.transform = `scale(${pvZoom})`;
+      document.getElementById("pvZoomLabel").innerText = `${Math.round(pvZoom * 100)}%`;
+    }
+
+    function getChampionRegId() {
+      if (!engine || !currentConfig) return null;
+      if (engine.matches.has("grand_final_reset")) {
+        const gfr = engine.getMatch("grand_final_reset");
+        if (gfr.status === "COMPLETED" && gfr.winnerRegId) return gfr.winnerRegId;
+      }
+      if (engine.matches.has("grand_final")) {
+        const gf = engine.getMatch("grand_final");
+        if (gf.status === "COMPLETED" && gf.winnerRegId && !gf.resetTriggered) return gf.winnerRegId;
+      }
+      if (currentConfig.type === "SINGLE_ELIM") {
+        const finalM = engine.getAllMatches().find(m => m.bracket === "WINNERS" && m.round === currentConfig.totalRoundsWB);
+        if (finalM && finalM.status === "COMPLETED" && finalM.winnerRegId) return finalM.winnerRegId;
+      }
+      return null;
+    }
+
+    function renderPlayerView() {
+      if (!engine || !currentConfig) return;
+
+      const typeLabel = currentConfig.type === "DOUBLE_ELIM" ? "Double Elimination" : "Single Elimination";
+      document.getElementById("pvInfoPill").innerText =
+        `${currentConfig.playerCount} Players · ${typeLabel} · ${currentConfig.matches.length} Matches`;
+
+      const champ = getChampionRegId();
+      const champPill = document.getElementById("pvChampPill");
+      if (champ) {
+        champPill.innerText = `🏆 Champion: ${getPlayerTag(champ)} (${champ})`;
+        champPill.style.display = "inline-block";
+      } else {
+        champPill.style.display = "none";
+      }
+
+      const root = document.getElementById("pvBracketRoot");
+      root.innerHTML = "";
+
+      const matches = engine.getAllMatches();
+      const wbMatches = matches.filter(m => m.bracket === "WINNERS");
+      const lbMatches = matches.filter(m => m.bracket === "LOSERS");
+      const finalsMatches = matches.filter(m => m.bracket === "FINALS");
+
+      // 1. LEFT ZONE: Winners Bracket (WB R1 -> WB R2 -> ... -> WB Final)
+      if (wbMatches.length > 0) {
+        const wbZone = document.createElement("div");
+        wbZone.className = "pv-zone pv-zone-wb";
+        wbZone.innerHTML = `<div class="pv-zone-header">🏆 Winners Bracket</div>`;
+        const roundsWrap = document.createElement("div");
+        roundsWrap.className = "pv-zone-rounds";
+
+        for (let r = 1; r <= currentConfig.totalRoundsWB; r++) {
+          const roundMatches = wbMatches.filter(m => m.round === r);
+          const col = document.createElement("div");
+          col.className = "pv-round-col";
+          const title = r === currentConfig.totalRoundsWB
+            ? (currentConfig.type === "SINGLE_ELIM" ? "Final" : "WB Final")
+            : `WB R${r}`;
+          col.innerHTML = `<div class="pv-round-label">${title}</div>`;
+
+          const list = document.createElement("div");
+          list.className = "pv-round-matches";
+          roundMatches.forEach(m => list.appendChild(createPlayerViewNode(m)));
+          col.appendChild(list);
+          roundsWrap.appendChild(col);
+        }
+
+        wbZone.appendChild(roundsWrap);
+        root.appendChild(wbZone);
+      }
+
+      // 2. MIDDLE ZONE: Losers Bracket (LB R1 -> ... -> LB Final)
+      if (lbMatches.length > 0) {
+        const lbZone = document.createElement("div");
+        lbZone.className = "pv-zone pv-zone-lb";
+        lbZone.innerHTML = `<div class="pv-zone-header">🛡️ Losers Bracket</div>`;
+        const roundsWrap = document.createElement("div");
+        roundsWrap.className = "pv-zone-rounds";
+
+        for (let r = 1; r <= currentConfig.totalRoundsLB; r++) {
+          const roundMatches = lbMatches.filter(m => m.round === r);
+          const col = document.createElement("div");
+          col.className = "pv-round-col";
+          const title = r === currentConfig.totalRoundsLB ? "LB Final" : `LB R${r}`;
+          col.innerHTML = `<div class="pv-round-label">${title}</div>`;
+
+          const list = document.createElement("div");
+          list.className = "pv-round-matches";
+          roundMatches.forEach(m => list.appendChild(createPlayerViewNode(m)));
+          col.appendChild(list);
+          roundsWrap.appendChild(col);
+        }
+
+        lbZone.appendChild(roundsWrap);
+        root.appendChild(lbZone);
+      }
+
+      // 3. RIGHT ZONE: Grand Finals (GF Match 1 -> GF Reset left-to-right)
+      if (finalsMatches.length > 0) {
+        const gfZone = document.createElement("div");
+        gfZone.className = "pv-zone pv-zone-gf";
+        gfZone.innerHTML = `<div class="pv-zone-header">👑 Grand Finals</div>`;
+        const roundsWrap = document.createElement("div");
+        roundsWrap.className = "pv-zone-rounds";
+
+        finalsMatches.forEach((m, idx) => {
+          const col = document.createElement("div");
+          col.className = "pv-round-col";
+          col.innerHTML = `<div class="pv-round-label">${idx === 0 ? "Grand Final" : "GF Reset"}</div>`;
+          const list = document.createElement("div");
+          list.className = "pv-round-matches";
+          list.appendChild(createPlayerViewNode(m));
+          col.appendChild(list);
+          roundsWrap.appendChild(col);
+        });
+
+        gfZone.appendChild(roundsWrap);
+        root.appendChild(gfZone);
+      }
+
+      applyPvZoom();
+    }
+
+    function createPlayerViewNode(m) {
+      const node = document.createElement("div");
+      const isDead = m.status === "COMPLETED" && !m.winnerRegId;
+      node.id = `pv-node-${m.id}`;
+      node.className = `pv-node ${m.status} ${isDead ? "DEAD" : ""}`;
+
+      const p1Tag = getPlayerTag(m.player1RegId);
+      const p2Tag = getPlayerTag(m.player2RegId);
+
+      // Tooltip shows full names without taking layout space
+      const p1Full = m.player1RegId || "Waiting";
+      const p2Full = m.player2RegId || "Waiting";
+      let tooltip = `Match #${m.number} (${m.label}): ${p1Full} vs ${p2Full}`;
+      if (m.winnerRegId) {
+        tooltip += ` | Winner: ${m.winnerRegId}`;
+        if (m.loserRegId) tooltip += `, Loser: ${m.loserRegId}`;
+      }
+      node.title = tooltip;
+
+      node.onmouseenter = () => highlightPlayerViewEdges(m.id);
+      node.onmouseleave = () => resetPlayerViewHighlights();
+
+      const p1Class = m.winnerRegId && m.winnerRegId === m.player1RegId
+        ? "p-win"
+        : (m.loserRegId && m.loserRegId === m.player1RegId ? "p-loss" : (!m.player1RegId || m.player1RegId === "NO player" ? "p-empty" : ""));
+      const p2Class = m.winnerRegId && m.winnerRegId === m.player2RegId
+        ? "p-win"
+        : (m.loserRegId && m.loserRegId === m.player2RegId ? "p-loss" : (!m.player2RegId || m.player2RegId === "NO player" ? "p-empty" : ""));
+
+      const shortId = m.id === "grand_final" ? "GF1" : (m.id === "grand_final_reset" ? "GF2" : `M${m.number}`);
+      let statusLabel = m.status;
+      let statusClass = m.status;
+      if (isDead) {
+        statusLabel = "—";
+        statusClass = "DEAD";
+      } else if (m.status === "COMPLETED") {
+        statusLabel = "DONE";
+      } else if (m.status === "SKIPPED") {
+        statusLabel = "SKIP";
+      } else if (m.status === "PENDING") {
+        statusLabel = "WAIT";
+      }
+
+      let resultHTML = "";
+      if (m.status === "COMPLETED") {
+        if (isDead) {
+          resultHTML = `<div class="pv-result"><span class="pv-muted-pill">NO PLAYERS</span></div>`;
+        } else if (m.winMethod === "BYE") {
+          resultHTML = `<div class="pv-result"><span class="pv-win-pill">W${getPlayerTag(m.winnerRegId)}</span><span class="pv-muted-pill">BYE</span></div>`;
+        } else {
+          resultHTML = `<div class="pv-result"><span class="pv-win-pill">W${getPlayerTag(m.winnerRegId)}</span><span class="pv-loss-pill">L${getPlayerTag(m.loserRegId)}</span></div>`;
+        }
+      } else if (m.status === "SKIPPED") {
+        resultHTML = `<div class="pv-result"><span class="pv-muted-pill">NOT NEEDED</span></div>`;
+      }
+
+      node.innerHTML = `
+        <div class="pv-node-head">
+          <span class="pv-node-id">${shortId}</span>
+          <span class="pv-status-tag ${statusClass}">${statusLabel}</span>
+        </div>
+        <div class="pv-matchup">
+          <span class="${p1Class}">${p1Tag}</span><span class="vs">vs</span><span class="${p2Class}">${p2Tag}</span>
+        </div>
+        ${resultHTML}
+      `;
+
+      return node;
+    }
+
+    function drawPlayerViewEdges() {
+      if (!isPlayerView || !engine) return;
+      const chk = document.getElementById("chkPvShowEdges");
+      const show = chk ? chk.checked : true;
+      const svg = document.getElementById("pvDagCanvas");
+      const stage = document.getElementById("pvScaleStage");
+
+      svg.querySelectorAll("path.dag-line").forEach(p => p.remove());
+
+      svg.style.width = "0px";
+      svg.style.height = "0px";
+      svg.setAttribute("width", "0");
+      svg.setAttribute("height", "0");
+
+      if (!show) return;
+
+      const fullWidth = stage.scrollWidth;
+      const fullHeight = stage.scrollHeight;
+      svg.style.width = `${fullWidth}px`;
+      svg.style.height = `${fullHeight}px`;
+      svg.setAttribute("width", fullWidth);
+      svg.setAttribute("height", fullHeight);
+      svg.setAttribute("viewBox", `0 0 ${fullWidth} ${fullHeight}`);
+
+      const sRect = stage.getBoundingClientRect();
+      const invZoom = 1 / pvZoom;
+      const hasLB = engine.getAllMatches().some(m => m.bracket === "LOSERS");
+
+      const matches = engine.getAllMatches();
+      if (matches.length > 300) return;
+
+      matches.forEach(m => {
+        const fromEl = document.getElementById(`pv-node-${m.id}`);
+        if (!fromEl) return;
+        const fRect = fromEl.getBoundingClientRect();
+
+        const fRight = (fRect.right - sRect.left) * invZoom;
+        const fTop = (fRect.top - sRect.top) * invZoom;
+        const fHeight = fRect.height * invZoom;
+
+        // Win Edge
+        if (m.nextWinMatchId) {
+          const toEl = document.getElementById(`pv-node-${m.nextWinMatchId}`);
+          if (toEl) {
+            const tRect = toEl.getBoundingClientRect();
+            const tLeft = (tRect.left - sRect.left) * invZoom;
+            const tTop = (tRect.top - sRect.top) * invZoom;
+            const tHeight = tRect.height * invZoom;
+
+            const startX = fRight;
+            const startY = fTop + fHeight * 0.35;
+            const endX = tLeft;
+            const endY = tTop + (m.nextWinSlot === 1 ? tHeight * 0.35 : tHeight * 0.65);
+
+            // Route WB Final -> Grand Final cleanly over the top gutter above the Losers Bracket
+            if (m.bracket === "WINNERS" && m.nextWinMatchId === "grand_final" && hasLB) {
+              const gutterY = 8;
+              const r = 10;
+              const turnX1 = startX + 20;
+              const turnX2 = endX - 20;
+              const d = [
+                `M ${startX} ${startY}`,
+                `L ${turnX1 - r} ${startY}`,
+                `Q ${turnX1} ${startY}, ${turnX1} ${startY - r}`,
+                `L ${turnX1} ${gutterY + r}`,
+                `Q ${turnX1} ${gutterY}, ${turnX1 + r} ${gutterY}`,
+                `L ${turnX2 - r} ${gutterY}`,
+                `Q ${turnX2} ${gutterY}, ${turnX2} ${gutterY + r}`,
+                `L ${turnX2} ${endY - r}`,
+                `Q ${turnX2} ${endY}, ${turnX2 + r} ${endY}`,
+                `L ${endX} ${endY}`
+              ].join(" ");
+              createPvPathRaw(d, "win", `pv-edge-from-${m.id} pv-edge-to-${m.nextWinMatchId}`);
+            } else {
+              createPvBezier(startX, startY, endX, endY, "win", `pv-edge-from-${m.id} pv-edge-to-${m.nextWinMatchId}`);
+            }
+          }
+        }
+
+        // Loss Edge
+        if (m.nextLossMatchId) {
+          const toEl = document.getElementById(`pv-node-${m.nextLossMatchId}`);
+          if (toEl) {
+            const tRect = toEl.getBoundingClientRect();
+            const tLeft = (tRect.left - sRect.left) * invZoom;
+            const tTop = (tRect.top - sRect.top) * invZoom;
+            const tHeight = tRect.height * invZoom;
+
+            const startX = fRight;
+            const startY = fTop + fHeight * 0.72;
+            const endX = tLeft;
+            const endY = tTop + (m.nextLossSlot === 1 ? tHeight * 0.35 : tHeight * 0.65);
+            createPvBezier(startX, startY, endX, endY, "loss", `pv-edge-from-${m.id} pv-edge-to-${m.nextLossMatchId}`);
+          }
+        }
+
+        // Reset Match Edge (Grand Final Match 1 -> Grand Final Reset)
+        if (m.resetMatchId) {
+          const toEl = document.getElementById(`pv-node-${m.resetMatchId}`);
+          if (toEl) {
+            const tRect = toEl.getBoundingClientRect();
+            const tLeft = (tRect.left - sRect.left) * invZoom;
+            const tTop = (tRect.top - sRect.top) * invZoom;
+            const tHeight = tRect.height * invZoom;
+
+            const startX = fRight;
+            const startY = fTop + fHeight * 0.5;
+            const endX = tLeft;
+            const endY = tTop + tHeight * 0.5;
+            createPvBezier(startX, startY, endX, endY, "loss", `pv-edge-from-${m.id} pv-edge-to-${m.resetMatchId}`);
+          }
+        }
+      });
+    }
+
+    function createPvBezier(x1, y1, x2, y2, type, classNames = "") {
+      const dx = Math.max(22, Math.min(90, (x2 - x1) * 0.45));
+      const d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+      createPvPathRaw(d, type, classNames);
+    }
+
+    function createPvPathRaw(d, type, classNames = "") {
+      const svg = document.getElementById("pvDagCanvas");
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", d);
+      path.setAttribute("class", `dag-line ${type} ${classNames}`);
+      path.setAttribute("marker-end", type === "win" ? "url(#pv-arrow-win)" : "url(#pv-arrow-loss)");
+      svg.appendChild(path);
+    }
+
+    function highlightPlayerViewEdges(matchId) {
+      document.querySelectorAll(`.pv-edge-from-${matchId}`).forEach(p => p.classList.add("active-edge"));
+      document.querySelectorAll(`.pv-edge-to-${matchId}`).forEach(p => p.classList.add("active-edge"));
+    }
+
+    function resetPlayerViewHighlights() {
+      document.querySelectorAll("#pvDagCanvas .active-edge").forEach(p => p.classList.remove("active-edge"));
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && isPlayerView) {
+        exitPlayerView();
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (isPlayerView) {
+        drawPlayerViewEdges();
+      } else {
+        drawEdges();
+      }
+    });
+    window.addEventListener("DOMContentLoaded", () => {
+      generateAndRender();
+      requestAnimationFrame(() => drawEdges());
+    });
+  </script>
+</body>
+</html>
