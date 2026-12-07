@@ -6,18 +6,18 @@
   <title>OmniArena - Dynamic DAG Bracket Visualizer (Any N Players)</title>
   <style>
     :root {
-      --bg: #090d16;
-      --card-bg: #151d30;
-      --card-border: #23304b;
-      --card-hover: #1e293b;
-      --text: #f8fafc;
-      --text-muted: #8fa0bc;
-      --win-color: #10b981;
-      --loss-color: #ef4444;
-      --accent: #38bdf8;
-      --gold: #f59e0b;
-      --purple: #8b5cf6;
-      --dead-color: #475569;
+      --bg: #f2f1ec;
+      --card-bg: #ffffff;
+      --card-border: #d8d5cc;
+      --card-hover: #f7f6f2;
+      --text: #1c1917;
+      --text-muted: #57534e;
+      --win-color: #059669;
+      --loss-color: #dc2626;
+      --accent: #0284c7;
+      --gold: #d97706;
+      --purple: #7c3aed;
+      --dead-color: #9ca3af;
     }
     * {
       box-sizing: border-box;
@@ -72,7 +72,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+      box-shadow: 0 2px 10px rgba(28, 25, 23, 0.06);
     }
     .input-group {
       display: flex;
@@ -85,9 +85,9 @@
       color: var(--text-muted);
     }
     input[type="number"], select {
-      background: #0b1120;
+      background: #f8f7f3;
       border: 1px solid var(--card-border);
-      color: #fff;
+      color: var(--text);
       padding: 8px 12px;
       border-radius: 6px;
       font-size: 0.95rem;
@@ -103,9 +103,9 @@
       text-align: center;
     }
     .preset-pill {
-      background: #1e293b;
+      background: #ebe9e2;
       color: var(--text-muted);
-      border: 1px solid #334155;
+      border: 1px solid #d6d3c9;
       padding: 4px 10px;
       border-radius: 6px;
       font-size: 0.75rem;
@@ -114,15 +114,15 @@
       transition: all 0.15s;
     }
     .preset-pill:hover, .preset-pill.active {
-      background: #334155;
+      background: #e0f2fe;
       color: var(--accent);
       border-color: var(--accent);
     }
 
     button {
-      background: #24324f;
-      color: white;
-      border: 1px solid #384c73;
+      background: #ffffff;
+      color: var(--text);
+      border: 1px solid #cbc7bc;
       padding: 8px 16px;
       border-radius: 6px;
       cursor: pointer;
@@ -134,34 +134,38 @@
       transition: all 0.15s ease;
     }
     button:hover {
-      background: #33466d;
+      background: #ebe9e2;
     }
     button.primary {
       background: var(--accent);
-      color: #090d16;
+      color: #ffffff;
       border-color: var(--accent);
       font-weight: 700;
     }
     button.primary:hover {
-      background: #7dd3fc;
+      background: #0369a1;
     }
     button.success {
       background: var(--win-color);
-      color: #090d16;
+      color: #ffffff;
       border-color: var(--win-color);
       font-weight: 700;
     }
     button.success:hover {
-      background: #34d399;
+      background: #047857;
     }
     button.warning {
       background: #d97706;
-      border-color: #f59e0b;
+      border-color: #b45309;
       color: #fff;
+    }
+    button.warning:hover {
+      background: #b45309;
     }
     button.danger {
       background: var(--loss-color);
-      border-color: var(--loss-color);
+      border-color: #b91c1c;
+      color: #fff;
     }
 
     /* Metrics Ribbon (hidden for now; code preserved) */
@@ -206,7 +210,7 @@
 
     .arena-container {
       position: relative;
-      background: #080c14;
+      background: #f2f1ec;
       border: 1px solid var(--card-border);
       border-radius: 12px;
       padding: 20px;
@@ -222,7 +226,7 @@
       color: var(--accent);
       margin: 16px 0 12px 0;
       padding-bottom: 6px;
-      border-bottom: 1px solid #1e293b;
+      border-bottom: 1px solid var(--card-border);
       display: flex;
       align-items: center;
       gap: 8px;
@@ -254,7 +258,7 @@
       letter-spacing: 0.05em;
       color: var(--text-muted);
       text-align: center;
-      background: #0e1524;
+      background: #e9e7df;
       padding: 6px;
       border-radius: 6px;
       border: 1px solid var(--card-border);
@@ -266,36 +270,36 @@
       border: 1px solid var(--card-border);
       border-radius: 8px;
       padding: 10px;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+      box-shadow: 0 2px 8px rgba(28, 25, 23, 0.06);
       position: relative;
       transition: all 0.2s;
     }
     .match-card:hover {
-      border-color: #4a638d;
+      border-color: #a8a29e;
       transform: translateY(-1px);
     }
     .match-card.highlighted {
       border-color: #f59e0b !important;
-      box-shadow: 0 0 14px rgba(245, 158, 11, 0.4) !important;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.35) !important;
     }
     .match-card.READY {
       border-color: var(--accent);
-      box-shadow: 0 0 10px rgba(56, 189, 248, 0.2);
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.15);
     }
     .match-card.BYE {
       border-color: #6366f1;
-      box-shadow: 0 0 10px rgba(99, 102, 241, 0.25);
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15);
     }
     .match-card.COMPLETED {
-      border-color: #059669;
+      border-color: var(--win-color);
     }
     .match-card.SKIPPED {
-      opacity: 0.45;
+      opacity: 0.6;
       border-style: dashed;
-      background: #0b1120;
+      background: #eae8e0;
     }
     .match-card.DEAD {
-      opacity: 0.35;
+      opacity: 0.45;
       filter: grayscale(80%);
     }
 
@@ -313,12 +317,12 @@
       font-weight: 700;
       font-size: 0.65rem;
     }
-    .status-PENDING { background: #1e293b; color: #94a3b8; }
-    .status-READY { background: #0369a1; color: #bae6fd; }
-    .status-IN_PROGRESS { background: #d97706; color: #fef3c7; }
-    .status-COMPLETED { background: #065f46; color: #a7f3d0; }
-    .status-SKIPPED { background: #334155; color: #cbd5e1; }
-    .status-BYE { background: #4338ca; color: #e0e7ff; }
+    .status-PENDING { background: #ebe9e2; color: #57534e; }
+    .status-READY { background: #e0f2fe; color: #0369a1; }
+    .status-IN_PROGRESS { background: #fef3c7; color: #b45309; }
+    .status-COMPLETED { background: #d1fae5; color: #065f46; }
+    .status-SKIPPED { background: #e7e5e4; color: #57534e; }
+    .status-BYE { background: #e0e7ff; color: #3730a3; }
 
     .competitor {
       display: flex;
@@ -326,7 +330,8 @@
       align-items: center;
       padding: 6px 8px;
       margin-bottom: 4px;
-      background: #090e1a;
+      background: #f6f5f0;
+      color: var(--text);
       border-radius: 4px;
       font-size: 0.8rem;
       border-left: 3px solid transparent;
@@ -334,18 +339,18 @@
     }
     .competitor.winner {
       border-left-color: var(--win-color);
-      background: rgba(16, 185, 129, 0.12);
+      background: rgba(5, 150, 105, 0.12);
       font-weight: 700;
-      color: #34d399;
+      color: #065f46;
     }
     .competitor.loser {
       border-left-color: var(--loss-color);
-      opacity: 0.6;
+      opacity: 0.65;
     }
     .seed-tag {
       font-size: 0.65rem;
-      background: #1e293b;
-      color: var(--text-muted);
+      background: #e7e5dd;
+      color: #44403c;
       padding: 1px 4px;
       border-radius: 3px;
       margin-right: 4px;
@@ -357,22 +362,22 @@
       border-radius: 3px;
       margin-left: 4px;
       font-weight: 700;
-      background: #ef444422;
-      color: #f87171;
-      border: 1px solid #ef444455;
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
     }
     .competitor .win-btn {
       font-size: 0.68rem;
       padding: 2px 6px;
-      background: #172554;
-      border: 1px solid #1e40af;
-      color: #93c5fd;
+      background: #e0f2fe;
+      border: 1px solid #7dd3fc;
+      color: #0369a1;
       border-radius: 3px;
       cursor: pointer;
     }
     .competitor .win-btn:hover {
       background: var(--win-color);
-      color: #090d16;
+      color: #ffffff;
       border-color: var(--win-color);
     }
 
@@ -380,7 +385,7 @@
       margin-top: 6px;
       font-size: 0.68rem;
       color: var(--text-muted);
-      border-top: 1px solid #1e293b;
+      border-top: 1px solid #e7e5dd;
       padding-top: 5px;
       display: flex;
       flex-direction: column;
@@ -433,22 +438,22 @@
       gap: 6px;
     }
     .log-box {
-      background: #080c14;
-      border: 1px solid #1e293b;
+      background: #f6f5f0;
+      border: 1px solid var(--card-border);
       border-radius: 6px;
       height: 320px;
       overflow-y: auto;
       padding: 10px;
       font-family: monospace;
       font-size: 0.73rem;
-      color: #cbd5e1;
+      color: var(--text);
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
     .log-item {
       line-height: 1.4;
-      border-bottom: 1px solid #162033;
+      border-bottom: 1px solid #e7e5dd;
       padding-bottom: 4px;
     }
     .log-time { color: var(--text-muted); }
@@ -458,7 +463,7 @@
 
     .node-inspector {
       font-size: 0.78rem;
-      color: #cbd5e1;
+      color: var(--text);
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -466,7 +471,7 @@
     .inspector-row {
       display: flex;
       justify-content: space-between;
-      border-bottom: 1px solid #1e293b;
+      border-bottom: 1px solid #e7e5dd;
       padding-bottom: 4px;
     }
     .inspector-label { color: var(--text-muted); }
@@ -475,7 +480,7 @@
     .modal-overlay {
       position: fixed;
       top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(0, 0, 0, 0.75);
+      background: rgba(28, 25, 23, 0.55);
       backdrop-filter: blur(4px);
       z-index: 100;
       display: none;
@@ -484,34 +489,34 @@
       padding: 20px;
     }
     .modal-content {
-      background: #111827;
-      border: 1px solid #374151;
+      background: #ffffff;
+      border: 1px solid var(--card-border);
       border-radius: 14px;
       max-width: 750px;
       width: 100%;
       max-height: 85vh;
       overflow-y: auto;
       padding: 24px;
-      color: #f3f4f6;
+      color: var(--text);
     }
     .modal-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       margin-bottom: 16px;
-      border-bottom: 1px solid #374151;
+      border-bottom: 1px solid var(--card-border);
       padding-bottom: 10px;
     }
     .modal-header h2 { font-size: 1.3rem; color: var(--accent); }
     .rule-item {
       margin-bottom: 14px;
-      background: #1f2937;
+      background: #f6f5f0;
       border-left: 4px solid var(--accent);
       padding: 10px 14px;
       border-radius: 0 8px 8px 0;
     }
-    .rule-title { font-weight: 700; color: #93c5fd; font-size: 0.9rem; margin-bottom: 4px; }
-    .rule-desc { font-size: 0.8rem; color: #d1d5db; line-height: 1.5; }
+    .rule-title { font-weight: 700; color: #0369a1; font-size: 0.9rem; margin-bottom: 4px; }
+    .rule-desc { font-size: 0.8rem; color: #44403c; line-height: 1.5; }
 
     /* ====================================================================== */
     /* PLAYER VIEW (Read-Only, Compact, Left-to-Right Horizontal Flow)        */
@@ -565,19 +570,19 @@
       font-size: 0.72rem;
       font-weight: 700;
       padding: 3px 9px;
-      border-radius: 9999px;
-      background: #1e293b;
-      color: var(--accent);
-      border: 1px solid #334155;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--card-border);
     }
     .pv-champ-pill {
       font-size: 0.75rem;
       font-weight: 800;
       padding: 3px 10px;
-      border-radius: 9999px;
-      background: rgba(245, 158, 11, 0.16);
-      color: #fbbf24;
-      border: 1px solid rgba(245, 158, 11, 0.5);
+      border-radius: 4px;
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fcd34d;
     }
     .pv-legend {
       display: flex;
@@ -614,7 +619,7 @@
     .pv-arena-container {
       position: relative;
       flex: 1;
-      background: #080c14;
+      background: #f2f1ec;
       border: 1px solid var(--card-border);
       border-radius: 12px;
       padding: 28px 24px 24px 24px;
@@ -644,16 +649,16 @@
       position: relative;
     }
     .pv-zone-wb {
-      background: rgba(16, 185, 129, 0.04);
-      border: 1px solid rgba(16, 185, 129, 0.25);
+      background: rgba(5, 150, 105, 0.05);
+      border: 1px solid rgba(5, 150, 105, 0.28);
     }
     .pv-zone-lb {
-      background: rgba(245, 158, 11, 0.04);
-      border: 1px solid rgba(245, 158, 11, 0.25);
+      background: rgba(217, 119, 6, 0.05);
+      border: 1px solid rgba(217, 119, 6, 0.28);
     }
     .pv-zone-gf {
-      background: rgba(56, 189, 248, 0.05);
-      border: 1px solid rgba(56, 189, 248, 0.28);
+      background: rgba(2, 132, 199, 0.05);
+      border: 1px solid rgba(2, 132, 199, 0.28);
     }
     .pv-zone-header {
       font-size: 0.72rem;
@@ -662,12 +667,12 @@
       text-transform: uppercase;
       margin-bottom: 12px;
       padding-bottom: 6px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      border-bottom: 1px solid rgba(28, 25, 23, 0.1);
       text-align: center;
     }
-    .pv-zone-wb .pv-zone-header { color: #34d399; }
-    .pv-zone-lb .pv-zone-header { color: #fbbf24; }
-    .pv-zone-gf .pv-zone-header { color: #38bdf8; }
+    .pv-zone-wb .pv-zone-header { color: #047857; }
+    .pv-zone-lb .pv-zone-header { color: #b45309; }
+    .pv-zone-gf .pv-zone-header { color: #0369a1; }
 
     .pv-zone-rounds {
       display: flex;
@@ -690,8 +695,8 @@
       text-align: center;
       padding: 3px 6px;
       margin-bottom: 10px;
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid #1e293b;
+      background: #e9e7df;
+      border: 1px solid var(--card-border);
       border-radius: 5px;
     }
     .pv-round-matches {
@@ -712,30 +717,31 @@
       transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
       cursor: default;
       user-select: none;
+      box-shadow: 0 1px 4px rgba(28, 25, 23, 0.06);
     }
     .pv-node:hover {
       border-color: #f59e0b;
-      box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.3);
       transform: translateY(-1px);
     }
     .pv-node.READY {
       border-color: var(--accent);
-      box-shadow: 0 0 8px rgba(56, 189, 248, 0.18);
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.16);
     }
     .pv-node.BYE {
       border-color: #6366f1;
     }
     .pv-node.COMPLETED {
-      border-color: #059669;
-      background: #102027;
+      border-color: var(--win-color);
+      background: #f0fdf4;
     }
     .pv-node.SKIPPED {
-      opacity: 0.45;
+      opacity: 0.55;
       border-style: dashed;
-      background: #0b1120;
+      background: #eae8e0;
     }
     .pv-node.DEAD {
-      opacity: 0.32;
+      opacity: 0.42;
       filter: grayscale(85%);
     }
 
@@ -749,7 +755,7 @@
     }
     .pv-node-id {
       font-weight: 700;
-      color: #cbd5e1;
+      color: var(--text);
     }
     .pv-status-tag {
       font-size: 0.58rem;
@@ -758,32 +764,32 @@
       border-radius: 3px;
       letter-spacing: 0.03em;
     }
-    .pv-status-tag.READY { background: #0369a1; color: #e0f2fe; }
-    .pv-status-tag.BYE { background: #4338ca; color: #e0e7ff; }
-    .pv-status-tag.COMPLETED { background: #065f46; color: #a7f3d0; }
-    .pv-status-tag.PENDING { background: #1e293b; color: #64748b; }
-    .pv-status-tag.SKIPPED { background: #334155; color: #cbd5e1; }
-    .pv-status-tag.DEAD { background: #1e293b; color: #64748b; }
+    .pv-status-tag.READY { background: #e0f2fe; color: #0369a1; }
+    .pv-status-tag.BYE { background: #e0e7ff; color: #3730a3; }
+    .pv-status-tag.COMPLETED { background: #d1fae5; color: #065f46; }
+    .pv-status-tag.PENDING { background: #ebe9e2; color: #57534e; }
+    .pv-status-tag.SKIPPED { background: #e7e5e4; color: #57534e; }
+    .pv-status-tag.DEAD { background: #ebe9e2; color: #78716c; }
 
     .pv-matchup {
       font-size: 0.82rem;
       font-weight: 800;
       text-align: center;
-      color: #f8fafc;
-      background: #090e1a;
+      color: var(--text);
+      background: #f6f5f0;
       border-radius: 4px;
       padding: 4px 5px;
       white-space: nowrap;
     }
     .pv-matchup .vs {
-      color: #64748b;
+      color: #78716c;
       font-weight: 600;
       font-size: 0.72rem;
       margin: 0 3px;
     }
-    .pv-matchup .p-win { color: #34d399; }
-    .pv-matchup .p-loss { color: #64748b; text-decoration: line-through; }
-    .pv-matchup .p-empty { color: #475569; font-weight: 500; }
+    .pv-matchup .p-win { color: #047857; }
+    .pv-matchup .p-loss { color: #9ca3af; text-decoration: line-through; }
+    .pv-matchup .p-empty { color: #a8a29e; font-weight: 500; }
 
     .pv-result {
       display: flex;
@@ -795,19 +801,19 @@
       font-weight: 800;
     }
     .pv-win-pill {
-      color: #34d399;
-      background: rgba(16, 185, 129, 0.14);
+      color: #065f46;
+      background: #d1fae5;
       padding: 1px 5px;
       border-radius: 3px;
     }
     .pv-loss-pill {
-      color: #f87171;
-      background: rgba(239, 68, 68, 0.12);
+      color: #b91c1c;
+      background: #fee2e2;
       padding: 1px 5px;
       border-radius: 3px;
     }
     .pv-muted-pill {
-      color: #94a3b8;
+      color: #78716c;
       font-size: 0.62rem;
       font-weight: 600;
     }
@@ -820,8 +826,8 @@
       <h1>OmniArena Bracket Engine</h1>
     </div>
     <div style="display: flex; gap: 8px; align-items: center;">
-      <button class="btn-player-view" onclick="enterPlayerView()">👁 Player View</button>
-      <button style="display: none;" onclick="openRulesModal()">📖 DAG Algorithm Rules</button>
+      <button class="btn-player-view" onclick="enterPlayerView()">Player View</button>
+      <button style="display: none;" onclick="openRulesModal()">DAG Algorithm Rules</button>
       <button style="display: none;" onclick="resetTournament()">Reset</button>
     </div>
   </header>
@@ -883,10 +889,10 @@
       <svg class="dag-canvas" id="dagCanvas">
         <defs>
           <marker id="arrow-win" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
           </marker>
           <marker id="arrow-loss" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444" />
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626" />
           </marker>
         </defs>
       </svg>
@@ -922,7 +928,7 @@
       <!-- FYP Defense Highlights -->
       <div class="panel-card">
         <h3>True Double Elimination Rule</h3>
-        <ul style="font-size: 0.76rem; color: #cbd5e1; line-height: 1.5; padding-left: 18px;">
+        <ul style="font-size: 0.76rem; color: var(--text-muted); line-height: 1.5; padding-left: 18px;">
           <li><b>2-Loss Guarantee:</b> Every competitor must lose TWICE before elimination.</li>
           <li><b>Grand Finals Reset:</b> The WB Champion enters with 0 losses; the LB Champion enters with 1 loss.</li>
           <li><b>If LB Champion wins Match 1:</b> The WB Champion only has 1 loss $\to$ a Rematch (Bracket Reset) MUST occur!</li>
@@ -936,7 +942,7 @@
   <div id="playerViewWrapper">
     <div class="pv-topbar">
       <div class="pv-title-group">
-        <span class="pv-title">👁 Player View</span>
+        <span class="pv-title">Player View</span>
         <span class="pv-subtitle-pill" id="pvInfoPill">21 Players · Double Elimination</span>
         <span class="pv-champ-pill" id="pvChampPill" style="display: none;"></span>
       </div>
@@ -967,10 +973,10 @@
         <svg class="dag-canvas" id="pvDagCanvas">
           <defs>
             <marker id="pv-arrow-win" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
             </marker>
             <marker id="pv-arrow-loss" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626" />
             </marker>
           </defs>
         </svg>
@@ -983,8 +989,8 @@
   <div class="modal-overlay" id="rulesModal">
     <div class="modal-content">
       <div class="modal-header">
-        <h2>📜 Rules Followed by the DAG Bracket Algorithm</h2>
-        <button onclick="closeRulesModal()">✕ Close</button>
+        <h2>Rules Followed by the DAG Bracket Algorithm</h2>
+        <button onclick="closeRulesModal()">Close</button>
       </div>
       <div class="rule-item">
         <div class="rule-title">1. Directed Acyclic Graph (DAG) Invariance</div>
@@ -1597,7 +1603,7 @@
       if (wbMatches.length > 0) {
         const wbTitle = document.createElement("div");
         wbTitle.className = "bracket-section-header";
-        wbTitle.innerHTML = `🏆 Winners Bracket (${currentConfig.totalRoundsWB} Rounds)`;
+        wbTitle.innerHTML = `Winners Bracket (${currentConfig.totalRoundsWB} Rounds)`;
         root.appendChild(wbTitle);
 
         const wbRow = document.createElement("div");
@@ -1621,7 +1627,7 @@
       if (lbMatches.length > 0) {
         const lbTitle = document.createElement("div");
         lbTitle.className = "bracket-section-header";
-        lbTitle.innerHTML = `🛡️ Losers Bracket (${currentConfig.totalRoundsLB} Rounds)`;
+        lbTitle.innerHTML = `Losers Bracket (${currentConfig.totalRoundsLB} Rounds)`;
         root.appendChild(lbTitle);
 
         const lbRow = document.createElement("div");
@@ -1645,7 +1651,7 @@
       if (finalsMatches.length > 0) {
         const gfTitle = document.createElement("div");
         gfTitle.className = "bracket-section-header";
-        gfTitle.innerHTML = `👑 Grand Championship (True Double Elimination: 2-Loss Guarantee)`;
+        gfTitle.innerHTML = `Grand Championship (True Double Elimination: 2-Loss Guarantee)`;
         root.appendChild(gfTitle);
 
         const gfRow = document.createElement("div");
@@ -1689,15 +1695,15 @@
 
       // Annotate loss counts for Grand Finals
       if (m.id === "grand_final") {
-        if (m.player1RegId) p1Display += ` <span class="seed-tag" style="background:#065f46;color:#a7f3d0;">0 Losses</span>`;
+        if (m.player1RegId) p1Display += ` <span class="seed-tag" style="background:#d1fae5;color:#065f46;">0 Losses</span>`;
         if (m.player2RegId) p2Display += ` <span class="loss-pill">1 Loss</span>`;
       } else if (m.id === "grand_final_reset") {
         if (m.player1RegId) p1Display += ` <span class="loss-pill">1 Loss</span>`;
         if (m.player2RegId) p2Display += ` <span class="loss-pill">1 Loss</span>`;
       }
 
-      let winTarget = m.nextWinMatchId ? `#${engine.getMatch(m.nextWinMatchId).number} (S${m.nextWinSlot})` : (m.resetMatchId ? "CHAMPION 🏆 (or Reset if LB wins)" : "CHAMPION 🏆");
-      let lossTarget = m.nextLossMatchId ? `#${engine.getMatch(m.nextLossMatchId).number} (S${m.nextLossSlot})` : "Eliminated ❌";
+      let winTarget = m.nextWinMatchId ? `#${engine.getMatch(m.nextWinMatchId).number} (S${m.nextWinSlot})` : (m.resetMatchId ? "CHAMPION (or Reset if LB wins)" : "CHAMPION");
+      let lossTarget = m.nextLossMatchId ? `#${engine.getMatch(m.nextLossMatchId).number} (S${m.nextLossSlot})` : "Eliminated";
 
       let statusDisplay = m.status;
       if (m.status === "SKIPPED") statusDisplay = "SKIPPED (Reset Not Needed)";
@@ -1712,19 +1718,19 @@
         <div class="competitor ${m.winnerRegId && m.winnerRegId === m.player1RegId ? 'winner' : ''} ${m.loserRegId && m.loserRegId === m.player1RegId ? 'loser' : ''}">
           <span>${p1Display}</span>
           ${m.status === 'READY' && m.player1RegId && m.player1RegId !== 'NO player' ? `<button class="win-btn" onclick="userPinMatch(event, '${m.id}', '${m.player1RegId}', '${m.player2RegId}')">Pin</button>` : ''}
-          ${m.status === 'BYE' && m.player1RegId && m.player1RegId !== 'NO player' ? `<button class="win-btn" style="background:#4338ca;" onclick="userAdvanceBye(event, '${m.id}')">Advance</button>` : ''}
+          ${m.status === 'BYE' && m.player1RegId && m.player1RegId !== 'NO player' ? `<button class="win-btn" style="background:#4f46e5;color:#ffffff;border-color:#4f46e5;" onclick="userAdvanceBye(event, '${m.id}')">Advance</button>` : ''}
         </div>
 
         <div class="competitor ${m.winnerRegId && m.winnerRegId === m.player2RegId ? 'winner' : ''} ${m.loserRegId && m.loserRegId === m.player2RegId ? 'loser' : ''}">
           <span>${p2Display}</span>
           ${m.status === 'READY' && m.player2RegId && m.player2RegId !== 'NO player' ? `<button class="win-btn" onclick="userPinMatch(event, '${m.id}', '${m.player2RegId}', '${m.player1RegId}')">Pin</button>` : ''}
-          ${m.status === 'BYE' && m.player2RegId && m.player2RegId !== 'NO player' ? `<button class="win-btn" style="background:#4338ca;" onclick="userAdvanceBye(event, '${m.id}')">Advance</button>` : ''}
+          ${m.status === 'BYE' && m.player2RegId && m.player2RegId !== 'NO player' ? `<button class="win-btn" style="background:#4f46e5;color:#ffffff;border-color:#4f46e5;" onclick="userAdvanceBye(event, '${m.id}')">Advance</button>` : ''}
         </div>
 
         <div class="edge-info">
           <span class="edge-win">&rarr; Win: ${winTarget}</span>
           ${m.nextLossMatchId ? `<span class="edge-loss">&rarr; Loss: ${lossTarget}</span>` : ''}
-          ${m.resetMatchId ? `<span style="color:#f59e0b;">&rarr; LB Win: Triggers Reset Rematch</span>` : ''}
+          ${m.resetMatchId ? `<span style="color:#b45309;">&rarr; LB Win: Triggers Reset Rematch</span>` : ''}
           ${m.skippedReason ? `<span style="color:var(--text-muted);font-style:italic;">Reason: ${m.skippedReason}</span>` : ''}
         </div>
       `;
@@ -1784,12 +1790,12 @@
 
       if (matchId === "grand_final") {
         if (m.resetTriggered) {
-          log(`🔥 GRAND FINALS BRACKET RESET! ${winner} (from LB) pinned undefeated ${loser} (from WB)! Both have 1 loss. Rematch decider is READY!`, "alert");
+          log(`GRAND FINALS BRACKET RESET! ${winner} (from LB) pinned undefeated ${loser} (from WB)! Both have 1 loss. Rematch decider is READY!`, "alert");
         } else {
-          log(`🏆 WB Champion ${winner} won Grand Final Match 1! Undefeated with 0 losses -> TOURNAMENT CHAMPION!`, "win");
+          log(`WB Champion ${winner} won Grand Final Match 1! Undefeated with 0 losses -> TOURNAMENT CHAMPION!`, "win");
         }
       } else if (matchId === "grand_final_reset") {
-        log(`🏆 DECIDER MATCH OVER! ${winner} pinned ${loser} -> TOURNAMENT GRAND CHAMPION!`, "win");
+        log(`DECIDER MATCH OVER! ${winner} pinned ${loser} -> TOURNAMENT GRAND CHAMPION!`, "win");
       } else {
         log(`Match #${m.number} [${m.label}] pinned: ${winner} won over ${loser}`, "win");
       }
@@ -1808,7 +1814,7 @@
         renderBracketDOM();
         updateMetrics();
         drawEdges();
-        log(`✔ Advanced BYE for Match #${m.number} [${m.label}]: ${winner} advances to next round.`, "win");
+        log(`Advanced BYE for Match #${m.number} [${m.label}]: ${winner} advances to next round.`, "win");
       }
     }
 
@@ -1861,7 +1867,7 @@
         : (engine.matches.has("grand_final") ? engine.getMatch("grand_final") : engine.getAllMatches().find(m => m.round === currentConfig.totalRoundsWB));
 
       if (finalMatch && finalMatch.winnerRegId) {
-        log(`🏆 TOURNAMENT CHAMPION: ${finalMatch.winnerRegId}!`, "alert");
+        log(`TOURNAMENT CHAMPION: ${finalMatch.winnerRegId}!`, "alert");
       }
     }
 
@@ -1883,9 +1889,9 @@
 
       const res = engine.overrideMatch(m.id, curLoser, curWinner, "PIN");
       if (res.ok) {
-        log(`✔ Override SUCCESSFUL: Match #${m.number} winner reversed to ${curLoser}. Downstream slots re-routed safely!`, "win");
+        log(`Override SUCCESSFUL: Match #${m.number} winner reversed to ${curLoser}. Downstream slots re-routed safely!`, "win");
       } else {
-        log(`✖ Override BLOCKED [${res.code}]: ${res.message}`, "loss");
+        log(`Override BLOCKED [${res.code}]: ${res.message}`, "loss");
       }
       renderBracketDOM();
       updateMetrics();
@@ -2075,7 +2081,7 @@
       const champ = getChampionRegId();
       const champPill = document.getElementById("pvChampPill");
       if (champ) {
-        champPill.innerText = `🏆 Champion: ${getPlayerTag(champ)} (${champ})`;
+        champPill.innerText = `Champion: ${getPlayerTag(champ)} (${champ})`;
         champPill.style.display = "inline-block";
       } else {
         champPill.style.display = "none";
@@ -2093,7 +2099,7 @@
       if (wbMatches.length > 0) {
         const wbZone = document.createElement("div");
         wbZone.className = "pv-zone pv-zone-wb";
-        wbZone.innerHTML = `<div class="pv-zone-header">🏆 Winners Bracket</div>`;
+        wbZone.innerHTML = `<div class="pv-zone-header">Winners Bracket</div>`;
         const roundsWrap = document.createElement("div");
         roundsWrap.className = "pv-zone-rounds";
 
@@ -2121,7 +2127,7 @@
       if (lbMatches.length > 0) {
         const lbZone = document.createElement("div");
         lbZone.className = "pv-zone pv-zone-lb";
-        lbZone.innerHTML = `<div class="pv-zone-header">🛡️ Losers Bracket</div>`;
+        lbZone.innerHTML = `<div class="pv-zone-header">Losers Bracket</div>`;
         const roundsWrap = document.createElement("div");
         roundsWrap.className = "pv-zone-rounds";
 
@@ -2147,7 +2153,7 @@
       if (finalsMatches.length > 0) {
         const gfZone = document.createElement("div");
         gfZone.className = "pv-zone pv-zone-gf";
-        gfZone.innerHTML = `<div class="pv-zone-header">👑 Grand Finals</div>`;
+        gfZone.innerHTML = `<div class="pv-zone-header">Grand Finals</div>`;
         const roundsWrap = document.createElement("div");
         roundsWrap.className = "pv-zone-rounds";
 

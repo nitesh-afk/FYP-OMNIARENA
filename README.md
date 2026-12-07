@@ -19,6 +19,42 @@ Supports **Single Elimination** and **True Double Elimination** (with the 2-Loss
 
 ---
 
+## How the DAG Algorithm Works (Simple Overview)
+
+Every match is modeled as a **node** with two pre-wired outgoing **directed edges**:
+- **Win edge (`nextWinMatchId`)** — routes the winner forward.
+- **Loss edge (`nextLossMatchId`)** — drops the loser into the Losers Bracket.
+
+All nodes and edges are generated up front before Match 1 is played.
+
+### 1. Bracket Sizing (Powers of 2)
+For any $N$ competitors, the bracket size rounds up to the next power of 2:
+$$P = 2^{\lceil \log_2 N \rceil}$$
+Total matches in True Double Elimination is **$2P - 1$** ($P - 1$ Winners Bracket matches + $P - 2$ Losers Bracket matches + Grand Final + Grand Final Reset). For example, 8 players yields 15 matches; 21 players rounds up to $P = 32$ and yields 63 matches.
+
+### 2. Byes (`NO player` Propagation)
+Empty slots (`NO player`) are only inserted in **Winners Bracket Round 1** ($P - N$ of them, paired against top seeds). When a Round 1 BYE resolves, the real competitor advances along the win edge while `NO player` flows down the loss edge into Losers Bracket Round 1. Whenever a real competitor meets `NO player` downstream, they receive an automatic BYE; when two `NO player` tokens meet, the node resolves as `DEAD_BYE`.
+
+### 3. How the Losers Bracket Matches Players
+The Losers Bracket alternates in a **2-round rhythm**:
+- **Odd / Minor Rounds (LB R1, R3, R5, ...):** Players already in the Losers Bracket play **each other**, cutting the LB pool in half so the number of survivors matches the incoming WB drop-downs. *(LB R1 pairs the WB R1 losers 2-to-1.)*
+- **Even / Major Rounds (LB R2, R4, R6, ...):** Each **LB survivor (Slot 1)** plays a **fresh loser dropping from WB Round $r$ (Slot 2)**, where WB Round $r$ ($r \ge 2$) feeds into LB Round $2(r - 1)$.
+
+#### Example Flow (8 Players)
+
+| Stage | Players Entering | Matches | Routing |
+| :--- | :--- | :--- | :--- |
+| **WB Round 1** | 8 undefeated | 4 | 4 winners → WB R2; 4 losers → **LB R1** |
+| **LB Round 1 (Odd)** | 4 WB R1 losers | 2 | 2 survivors → **LB R2 (Slot 1)**; 2 eliminated |
+| **WB Round 2** | 4 undefeated | 2 | 2 winners → WB Final; 2 losers → **LB R2 (Slot 2)** |
+| **LB Round 2 (Even)** | 2 LB R1 survivors vs 2 WB R2 losers | 2 | 2 survivors → **LB R3**; 2 eliminated |
+| **LB Round 3 (Odd)** | 2 LB R2 survivors | 1 | 1 survivor → **LB R4 (Slot 1)**; 1 eliminated |
+| **WB Final (WB R3)** | 2 undefeated | 1 | 1 winner → Grand Final (Slot 1); 1 loser → **LB R4 (Slot 2)** |
+| **LB Final (LB R4, Even)** | 1 LB R3 survivor vs 1 WB Final loser | 1 | 1 LB Champion → **Grand Final (Slot 2)**; 1 eliminated |
+| **Grand Final (+ Reset)** | WB Champ (0 losses) vs LB Champ (1 loss) | 1 or 2 | If LB Champ wins Match 1, both have 1 loss → **Reset Match** |
+
+---
+
 ## Project Structure
 
 | File | Description |
